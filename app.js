@@ -187,6 +187,10 @@ function fecha(ts){ try{ var d=new Date(ts),h=new Date(),ayer=new Date(h.getTime
   if(d.toDateString()===h.toDateString()) return d.toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
   if(d.toDateString()===ayer.toDateString()) return 'Ayer';
   return d.toLocaleDateString('es-CO',{day:'2-digit',month:'2-digit'}); }catch(e){return '';} }
+function fechaSep(ts){ try{ var d=new Date(ts),h=new Date(),ayer=new Date(h.getTime()-86400000);
+  if(d.toDateString()===h.toDateString()) return 'Hoy';
+  if(d.toDateString()===ayer.toDateString()) return 'Ayer';
+  return d.toLocaleDateString('es-CO',{day:'2-digit',month:'2-digit',year:'numeric'}); }catch(e){return '';} }
 var FOTOS={}; // jid -> url de la foto (o null si no tiene)
 function avatar(c,grande){
   var f=FOTOS[c.jid];
@@ -232,9 +236,13 @@ async function abrirChat(jid,nombre,silencio){
   document.getElementById('chatTitulo').innerHTML='<div style="display:flex;align-items:center;gap:10px">'+avatar(cc,true)+'<div style="min-width:0"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(cc.nombre)+'</div>'+(r.d.numero?'<div class="d" style="font-size:12px;color:var(--suave)">'+esc(r.d.numero)+'</div>':'')+'</div></div>';
   var cont=document.getElementById('chatMsgs');
   var abajo = cont.scrollHeight-cont.scrollTop-cont.clientHeight < 60;
-  cont.innerHTML=r.d.mensajes.map(function(m){
-    return '<div class="burbuja '+(m.fromMe?'mia':'suya')+'">'+((!m.fromMe&&r.d.esGrupo)?'<span class="q">'+esc(m.deNombre)+'</span>':'')+esc(m.texto)+'<span class="h">'+hora(m.ts)+'</span></div>';
-  }).join('')||'<div class="d" style="color:var(--suave)">Sin mensajes todavía.</div>';
+  var buf='', ult='';
+  (r.d.mensajes||[]).forEach(function(m){
+    var dd=new Date(m.ts).toDateString();
+    if(dd!==ult){ ult=dd; buf+='<div class="fsep"><span>'+esc(fechaSep(m.ts))+'</span></div>'; }
+    buf+='<div class="burbuja '+(m.fromMe?'mia':'suya')+'">'+((!m.fromMe&&r.d.esGrupo)?'<span class="q">'+esc(m.deNombre)+'</span>':'')+esc(m.texto)+'<span class="h">'+hora(m.ts)+(m.fromMe?'<span class="tick">✓✓</span>':'')+'</span></div>';
+  });
+  cont.innerHTML=buf||'<div class="d" style="color:var(--suave)">Sin mensajes todavía.</div>';
   if(abajo||!silencio) cont.scrollTop=cont.scrollHeight;
 }
 function volverChats(){ chatActual=null; document.getElementById('chatConv').classList.add('oculto'); document.getElementById('chatLista').classList.remove('oculto'); var bus=document.getElementById('chatBuscar'); if(bus) bus.style.display=''; cargarChats(); }
