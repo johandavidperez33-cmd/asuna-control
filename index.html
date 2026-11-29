@@ -39,6 +39,11 @@
   </div>
 
   <div class="card ancho">
+    <h2>🖥️ Servidor</h2>
+    <div id="srv"><div class="d" style="color:var(--suave)">Cargando…</div></div>
+  </div>
+
+  <div class="card ancho">
     <h2>💬 Mensajes</h2>
     <input id="chatBuscar" placeholder="🔍 Buscar por nombre o número…" oninput="pintarChats()">
     <div id="chatLista"></div>
@@ -134,6 +139,14 @@
 </div></div>
 
 <div class="pie">🔐 Tu contraseña se guarda cifrada. No compartas el link con la clave.</div>
+</div>
+
+<div id="modalSub" class="modal" onclick="if(event.target===this)cerrarSub()">
+  <div class="box">
+    <div class="fila" style="align-items:center"><h3 id="subTit" style="flex:1;margin:0">Sub-bot</h3><button class="sec" style="width:auto;flex:0 0 auto;padding:8px 14px;margin:0" onclick="cerrarSub()">✖</button></div>
+    <div class="sub" style="margin:8px 0 12px">Toca el interruptor para <b>apagar</b> o <b>encender</b> el sub-bot en ese grupo.</div>
+    <div id="subGrupos"></div>
+  </div>
 </div>
 <script src="app.js"></script>
 </body>

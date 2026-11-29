@@ -3,10 +3,13 @@
 var API = 'https://panel.162-35-44-231.sslip.io';
 
 var T = localStorage.getItem('panel_token') || '';
+var LATENCIA = null; // ms que tarda el bot en responder (velocidad)
 function vista(m,t,ok){var e=document.getElementById(m);e.className='msg '+(ok?'ok':'err');e.textContent=t;}
 async function api(ruta,metodo,cuerpo){
+  var t0=Date.now();
   try{
     var r = await fetch(API+ruta,{method:metodo||'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+T},body:cuerpo?JSON.stringify(cuerpo):undefined,signal:AbortSignal.timeout(15000)});
+    LATENCIA=Date.now()-t0;
     var d = {}; try{ d = await r.json(); }catch(e){}
     if(r.status===401 && ruta!=='/api/login'){ salir(); }
     return {ok:r.ok,status:r.status,d:d};
@@ -28,8 +31,10 @@ async function cargar(){
   document.getElementById('chips').innerHTML='<span class="chip">👥 '+d.usuarios+' usuarios</span><span class="chip">🤖 '+d.sesiones.length+' conexiones</span><span class="chip">💰 ¥'+Number(d.dineroTotal||0).toLocaleString("es-CO")+'</span><span class="chip">⏱️ '+dur(d.encendido)+'</span><span class="chip">📈 '+(d.comandosHoy||0)+' cmds hoy · '+(d.personasHoy||0)+' pers.</span><span class="chip">📅 '+(d.comandosSemana||0)+' esta semana</span>';
   SES=d.sesiones;
   document.getElementById('sesiones').innerHTML=SES.map(function(s,i){
-    return '<div class="ses"><div style="min-width:0"><div class="n"><span class="dot '+(s.conectado?'on':'off')+'"></span>'+s.nombre+'</div><div class="d">'+s.app+' · '+s.numero+'</div></div><div style="text-align:right"><div class="d">📤 '+s.minuto+'/min · '+s.hora+'/h'+(s.pausaSeg?' · ⏸️'+s.pausaSeg+'s':'')+'</div>'+(s.id?'<button class="mini" onclick="desconectar('+i+')">🔌 Desconectar</button>':'')+'</div></div>';
+    var click=s.id?(' style="cursor:pointer" onclick="abrirSub('+i+')"'):'';
+    return '<div class="ses"'+click+'><div style="min-width:0"><div class="n"><span class="dot '+(s.conectado?'on':'off')+'"></span>'+esc(s.nombre)+(s.id?' ›':'')+'</div><div class="d">'+esc(s.app)+' · '+esc(s.numero)+'</div></div><div style="text-align:right"><div class="d">📤 '+s.minuto+'/min · '+s.hora+'/h'+(s.pausaSeg?' · ⏸️'+s.pausaSeg+'s':'')+'</div>'+(s.id?'<button class="mini" onclick="event.stopPropagation();desconectar('+i+')">🔌 Desconectar</button>':'')+'</div></div>';
   }).join('')||'<div class="d">Sin conexiones.</div>';
+  cargarServidor();
   document.getElementById('top').innerHTML=d.top.map(function(u,i){
     return '<div class="ses"><div class="'+(i===0?'top1':'')+'">'+(i+1)+'. '+u.nombre+'</div><div class="pts">¥'+Number(u.monedas).toLocaleString('es-CO')+'</div></div>';
   }).join('')||'<div class="d">Sin datos.</div>';
@@ -78,6 +83,49 @@ async function verGrupos(){
     return '<div class="ses"><div class="n" style="font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(g.nombre)+'</div><div class="pts" style="color:var(--cian)">'+g.miembros+'</div></div>';
   }).join('')||'<div class="d">El bot no está en grupos.</div>';
 }
+// 🖥️ Info del servidor
+function gb(n){ return (n/1073741824).toFixed(1); }
+function med(nombre,val,pct){ var alto=pct>=85?' alto':''; return '<div class="med"><div class="lab"><span>'+nombre+'</span><span>'+val+'</span></div><div class="barra"><i class="'+alto.trim()+'" style="width:'+Math.max(2,Math.min(100,pct))+'%"></i></div></div>'; }
+async function cargarServidor(){
+  var r=await api('/api/servidor'); var cont=document.getElementById('srv');
+  if(!r.ok){ cont.innerHTML='<div class="d" style="color:var(--suave)">No disponible.</div>'; return; }
+  var d=r.d, html='';
+  var ramUsa=d.ram.total-d.ram.libre, ramP=Math.round(ramUsa/d.ram.total*100);
+  html+=med('🧠 RAM', gb(ramUsa)+' / '+gb(d.ram.total)+' GB', ramP);
+  if(d.disco){ var dUsa=d.disco.total-d.disco.libre, dP=Math.round(dUsa/d.disco.total*100); html+=med('💾 Disco', gb(d.disco.libre)+' GB libres', dP); }
+  html+='<div class="med"><div class="lab"><span>⚙️ CPU</span><span>carga '+(d.carga||0).toFixed(2)+' · '+d.nucleos+' núcleos</span></div></div>';
+  if(typeof LATENCIA==='number') html+='<div class="med"><div class="lab"><span>⚡ Velocidad</span><span>'+LATENCIA+' ms de respuesta</span></div></div>';
+  html+='<div style="margin-top:8px">'+d.bots.map(function(b){
+    return '<div class="srvbot"><div style="min-width:0"><div>'+esc(b.nombre)+(b.conectado?'':' <span class="s">(off)</span>')+'</div><div class="s">📥 '+b.recibidos+' recibidos · ⚙️ '+b.comandos+' comandos</div></div><div class="s" style="text-align:right">📤 '+b.enviadosMin+'/min<br>'+b.enviadosHora+'/hora</div></div>';
+  }).join('')+'</div>';
+  cont.innerHTML=html;
+}
+// 🤖 Sub-bot: grupos y apagar/encender por grupo
+var SUBACT=null, GRUPOSSUB=[];
+async function abrirSub(i){
+  var s=SES[i]; if(!s||!s.id)return; SUBACT=s.id;
+  document.getElementById('subTit').textContent='🤖 '+s.nombre;
+  document.getElementById('subGrupos').innerHTML='<div class="d" style="color:var(--suave)">Cargando grupos…</div>';
+  document.getElementById('modalSub').classList.add('on');
+  var r=await api('/api/subbot?id='+encodeURIComponent(s.id));
+  if(!r.ok){ document.getElementById('subGrupos').innerHTML='<div class="d" style="color:#ff9aa5">'+esc(r.d.error||'No se pudo')+'</div>'; return; }
+  GRUPOSSUB=r.d.grupos||[]; pintarGruposSub();
+}
+function pintarGruposSub(){
+  var cont=document.getElementById('subGrupos');
+  if(!GRUPOSSUB.length){ cont.innerHTML='<div class="d" style="color:var(--suave)">Este sub-bot no está en ningún grupo.</div>'; return; }
+  cont.innerHTML=GRUPOSSUB.map(function(g,i){
+    return '<div class="gitem"><div style="min-width:0"><div class="gn">'+esc(g.nombre)+'</div><div class="gs">'+g.miembros+' miembros · '+(g.apagado?'🔕 apagado aquí':'🔔 activo')+'</div></div><div class="sw'+(g.apagado?' on':'')+'" onclick="toggleSub('+i+')"><b></b></div></div>';
+  }).join('');
+}
+async function toggleSub(i){
+  var g=GRUPOSSUB[i]; if(!g||!SUBACT)return;
+  var nuevo=!g.apagado;
+  var r=await api('/api/subbotapagar','POST',{id:SUBACT,grupo:g.jid,apagar:nuevo});
+  if(r.ok){ g.apagado=nuevo; pintarGruposSub(); }
+  else alert(r.d.error||'No se pudo');
+}
+function cerrarSub(){ document.getElementById('modalSub').classList.remove('on'); SUBACT=null; }
 // 📅 Anuncios programados
 var PROG=[];
 async function programar(){
