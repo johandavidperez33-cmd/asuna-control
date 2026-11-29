@@ -168,10 +168,6 @@ async function responder(){
 }
 document.getElementById('clave').addEventListener('keydown',function(e){if(e.key==='Enter')entrar();});
 if(T) mostrarApp();
-// 📦 El APK lo sirve el bot (otra dirección). Si ya está armado, muestra el botón para descargarlo.
-var btnApk=document.getElementById('btnApk');
-btnApk.href=API+'/app.apk';
-try{ fetch(API+'/app.apk',{method:'HEAD',signal:AbortSignal.timeout(8000)}).then(function(r){ if(r.ok) btnApk.style.display='block'; }).catch(function(){}); }catch(e){}
 // 📥 Botón "Instalar app": aparece cuando el navegador deja instalar (HTTPS + no instalada aún)
 var promptInstalar=null;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();promptInstalar=e;document.getElementById('btnInstalar').classList.remove('oculto');});

@@ -27,7 +27,6 @@ button:active{transform:translateY(1px)}
 .msg.err{display:block;background:#2a0f14;color:#ff9aa5;border:1px solid #913}
 .oculto{display:none}
 #btnInstalar{background:linear-gradient(90deg,#4dd8ff,#5dffa8);color:#061018;margin:0 0 14px;font-weight:800}
-#btnApk{display:none;text-align:center;text-decoration:none;background:linear-gradient(90deg,#ffcf5d,#ff9a5a);color:#1a1200;border-radius:11px;padding:13px;font-weight:800;margin:0 0 14px}
 .mini{width:auto;padding:5px 11px;font-size:12px;margin-top:6px;background:#3a1420;border:1px solid #913;color:#ff9aa5;font-weight:600}
 .chip{display:inline-block;background:#241430;border:1px solid var(--borde);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--suave);margin:2px}
 .pie{color:var(--suave);font-size:11px;text-align:center;margin:18px 0 6px}
