@@ -37,6 +37,13 @@ jobs:
       - name: Instalar Bubblewrap
         run: npm install -g @bubblewrap/cli
 
+      - name: Enlazar cmdline-tools/latest (Bubblewrap lo busca ahí)
+        run: |
+          CLT=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/ 2>/dev/null | grep -v '/latest/' | head -1)
+          echo "cmdline-tools encontrado en: $CLT"
+          ln -sfn "$CLT" "$ANDROID_HOME/cmdline-tools/latest"
+          ls -la "$ANDROID_HOME/cmdline-tools/"
+
       - name: Decirle a Bubblewrap dónde están Java y Android
         run: |
           mkdir -p ~/.bubblewrap
