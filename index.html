@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Asuna Control</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b0510">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Asuna Control">
+<link rel="icon" type="image/png" href="icono.png">
+<link rel="apple-touch-icon" href="icono.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<h1>🌹 Asuna Control</h1>
+<div class="sub">App para administrar tu bot. Entra con tu contraseña.</div>
+
+<button id="btnInstalar" class="oculto" onclick="instalar()">📥 Instalar app en tu celular</button>
+<a id="btnApk" download>📦 Descargar APK</a>
+
+<div id="login" class="card">
+  <h2>🔐 Entrar</h2>
+  <input id="clave" type="password" placeholder="Contraseña del panel" autocomplete="current-password">
+  <button onclick="entrar()">Entrar</button>
+  <div id="mLogin" class="msg"></div>
+</div>
+
+<div id="app" class="oculto"><div class="grid">
+  <div class="card ancho">
+    <h2>📊 Estado</h2>
+    <div id="chips"></div>
+    <div id="sesiones" style="margin-top:10px"></div>
+    <button class="sec" onclick="cargar()">🔄 Actualizar</button>
+  </div>
+
+  <div class="card ancho">
+    <h2>💬 Chats en vivo</h2>
+    <div id="chatLista"></div>
+    <div id="chatConv" class="oculto">
+      <div class="fila">
+        <button class="sec" onclick="volverChats()">← Volver</button>
+        <button class="mini" style="margin-top:0" onclick="borrarChat()">🗑️ Borrar chat</button>
+      </div>
+      <div id="chatTitulo" style="font-weight:700;margin:10px 2px 6px;color:var(--cian)"></div>
+      <div id="chatMsgs"></div>
+      <textarea id="chatTxt" placeholder="Escribe una respuesta…"></textarea>
+      <button onclick="responder()">Responder</button>
+      <div id="mChat" class="msg"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>💰 Dinero</h2>
+    <input id="dNum" placeholder="Número" inputmode="numeric">
+    <input id="dCant" placeholder="Cantidad (-quita)" inputmode="numeric">
+    <button onclick="dinero()">Aplicar</button>
+    <div id="mDinero" class="msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>🔍 Consultar saldo</h2>
+    <input id="sNum" placeholder="Número" inputmode="numeric">
+    <button class="sec" onclick="verSaldo()">Ver saldo</button>
+    <div id="mSaldo" class="msg"></div>
+  </div>
+
+  <div class="card ancho">
+    <h2>✉️ Mandar mensaje</h2>
+    <input id="mNum" placeholder="Número (ej: 573001234567)" inputmode="numeric">
+    <textarea id="mTxt" placeholder="Escribe el mensaje…"></textarea>
+    <button onclick="mensaje()">Enviar</button>
+    <div id="mMsg" class="msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>🏆 Top de usuarios</h2>
+    <div id="top"></div>
+  </div>
+
+  <div class="card">
+    <h2>🔑 Cambiar contraseña</h2>
+    <input id="cActual" type="password" placeholder="Contraseña actual" autocomplete="off">
+    <input id="cNueva" type="password" placeholder="Contraseña nueva (mín. 4)" autocomplete="off">
+    <button class="sec" onclick="cambiarClave()">Cambiar</button>
+    <div id="mClave" class="msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>🚫 Bloquear número</h2>
+    <input id="bNum" placeholder="Número" inputmode="numeric">
+    <div class="fila">
+      <button class="peligro" onclick="bloquear('block')">🚫 Bloquear</button>
+      <button class="sec" onclick="bloquear('unblock')">✅ Desbloquear</button>
+    </div>
+    <div id="mBloq" class="msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>🏷️ Grupos del bot</h2>
+    <button class="sec" onclick="verGrupos()">Ver grupos</button>
+    <div id="grupos" style="margin-top:8px;max-height:260px;overflow-y:auto"></div>
+  </div>
+
+  <div class="card ancho">
+    <h2>📢 Anuncio a todos los grupos</h2>
+    <textarea id="anTxt" placeholder="Escribe el anuncio para TODOS los grupos…"></textarea>
+    <button class="peligro" onclick="anuncio()">📢 Mandar a todos los grupos</button>
+    <div id="mAnuncio" class="msg"></div>
+  </div>
+
+  <div class="card ancho">
+    <h2>📅 Programar anuncio</h2>
+    <textarea id="pTxt" placeholder="Anuncio que se mandará a la hora que elijas…"></textarea>
+    <input id="pCuando" type="datetime-local">
+    <button onclick="programar()">📅 Programar</button>
+    <div id="mProg" class="msg"></div>
+    <div id="progLista" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card ancho">
+    <h2>⚙️ Bot</h2>
+    <div class="fila">
+      <button class="peligro" onclick="reiniciar()">🔁 Reiniciar bot</button>
+      <button class="sec" onclick="salir()">Salir</button>
+    </div>
+    <div id="mBot" class="msg"></div>
+  </div>
+</div></div>
+
+<div class="pie">🔐 Tu contraseña se guarda cifrada. No compartas el link con la clave.</div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

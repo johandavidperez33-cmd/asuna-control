@@ -1,0 +1,16 @@
+{
+  "name": "Asuna Control",
+  "short_name": "Asuna Control",
+  "description": "App para administrar el bot de WhatsApp Asuna",
+  "lang": "es",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080b16",
+  "theme_color": "#0b0510",
+  "icons": [
+    { "src": "icono.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icono.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

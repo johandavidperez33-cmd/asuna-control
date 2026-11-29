@@ -1,0 +1,186 @@
+// 🌹 Asuna Control — app para administrar el bot (habla con la API del bot por internet).
+// La API vive en el servidor del bot; aquí solo está la pantalla.
+var API = 'https://panel.162-35-44-231.sslip.io';
+
+var T = localStorage.getItem('panel_token') || '';
+function vista(m,t,ok){var e=document.getElementById(m);e.className='msg '+(ok?'ok':'err');e.textContent=t;}
+async function api(ruta,metodo,cuerpo){
+  try{
+    var r = await fetch(API+ruta,{method:metodo||'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+T},body:cuerpo?JSON.stringify(cuerpo):undefined,signal:AbortSignal.timeout(15000)});
+    var d = {}; try{ d = await r.json(); }catch(e){}
+    if(r.status===401 && ruta!=='/api/login'){ salir(); }
+    return {ok:r.ok,status:r.status,d:d};
+  }catch(e){ return {ok:false,status:0,d:{error:'No pude conectar con el bot. ¿Está prendido y con internet?'}}; }
+}
+async function entrar(){
+  var clave=document.getElementById('clave').value;
+  var r=await api('/api/login','POST',{clave:clave});
+  if(r.ok && r.d.token){ T=r.d.token; localStorage.setItem('panel_token',T); mostrarApp(); }
+  else vista('mLogin', r.d.error||'No se pudo entrar', false);
+}
+function mostrarApp(){ document.getElementById('login').classList.add('oculto'); document.getElementById('app').classList.remove('oculto'); cargar(); cargarChats(); cargarProgramados(); iniciarTimer();
+  try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission(); }catch(e){} }
+function salir(){ T=''; localStorage.removeItem('panel_token'); document.getElementById('app').classList.add('oculto'); document.getElementById('login').classList.remove('oculto'); }
+async function cargar(){
+  var r=await api('/api/estado');
+  if(!r.ok) return;
+  var d=r.d;
+  document.getElementById('chips').innerHTML='<span class="chip">👥 '+d.usuarios+' usuarios</span><span class="chip">🤖 '+d.sesiones.length+' conexiones</span><span class="chip">💰 ¥'+Number(d.dineroTotal||0).toLocaleString("es-CO")+'</span><span class="chip">⏱️ '+dur(d.encendido)+'</span><span class="chip">📈 '+(d.comandosHoy||0)+' cmds hoy · '+(d.personasHoy||0)+' pers.</span><span class="chip">📅 '+(d.comandosSemana||0)+' esta semana</span>';
+  SES=d.sesiones;
+  document.getElementById('sesiones').innerHTML=SES.map(function(s,i){
+    return '<div class="ses"><div style="min-width:0"><div class="n"><span class="dot '+(s.conectado?'on':'off')+'"></span>'+s.nombre+'</div><div class="d">'+s.app+' · '+s.numero+'</div></div><div style="text-align:right"><div class="d">📤 '+s.minuto+'/min · '+s.hora+'/h'+(s.pausaSeg?' · ⏸️'+s.pausaSeg+'s':'')+'</div>'+(s.id?'<button class="mini" onclick="desconectar('+i+')">🔌 Desconectar</button>':'')+'</div></div>';
+  }).join('')||'<div class="d">Sin conexiones.</div>';
+  document.getElementById('top').innerHTML=d.top.map(function(u,i){
+    return '<div class="ses"><div class="'+(i===0?'top1':'')+'">'+(i+1)+'. '+u.nombre+'</div><div class="pts">¥'+Number(u.monedas).toLocaleString('es-CO')+'</div></div>';
+  }).join('')||'<div class="d">Sin datos.</div>';
+}
+async function dinero(){
+  var r=await api('/api/dinero','POST',{numero:document.getElementById('dNum').value,cantidad:document.getElementById('dCant').value});
+  if(r.ok) { vista('mDinero','✅ Listo. Nuevo saldo: ¥'+r.d.saldo,true); cargar(); }
+  else vista('mDinero', r.d.error||'No se pudo', false);
+}
+async function mensaje(){
+  var r=await api('/api/mensaje','POST',{numero:document.getElementById('mNum').value,texto:document.getElementById('mTxt').value});
+  if(r.ok){ vista('mMsg','✅ Mensaje enviado',true); document.getElementById('mTxt').value=''; }
+  else vista('mMsg', r.d.error||'No se pudo', false);
+}
+async function reiniciar(){
+  if(!confirm('¿Reiniciar el bot? Se desconecta unos segundos.')) return;
+  var r=await api('/api/reiniciar','POST',{});
+  vista('mBot', r.ok?'🔁 Reiniciando… vuelve en un minuto.':(r.d.error||'No se pudo'), r.ok);
+}
+function dur(ms){ms=Math.max(0,ms||0);var s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+'d '+h+'h':(h?h+'h '+m+'m':m+'m');}
+async function verSaldo(){
+  var r=await api('/api/saldo','POST',{numero:document.getElementById('sNum').value});
+  if(r.ok) vista('mSaldo','💰 Saldo: ¥'+(typeof r.d.saldo==='number'?Number(r.d.saldo).toLocaleString('es-CO'):r.d.saldo),true);
+  else vista('mSaldo', r.d.error||'No se pudo', false);
+}
+async function cambiarClave(){
+  var actual=document.getElementById('cActual').value, nueva=document.getElementById('cNueva').value;
+  var r=await api('/api/clave','POST',{actual:actual,nueva:nueva});
+  if(r.ok){ vista('mClave','✅ Contraseña cambiada. Vuelve a entrar.',true); document.getElementById('cActual').value='';document.getElementById('cNueva').value=''; setTimeout(salir,1500); }
+  else vista('mClave', r.d.error||'No se pudo', false);
+}
+async function bloquear(accion){
+  var num=document.getElementById('bNum').value;
+  if(!num.trim())return;
+  if(!confirm((accion==='block'?'¿Bloquear':'¿Desbloquear')+' a '+num+'?'))return;
+  var r=await api('/api/bloquear','POST',{numero:num,accion:accion});
+  if(r.ok) vista('mBloq', accion==='block'?'🚫 Bloqueado':'✅ Desbloqueado', true);
+  else vista('mBloq', r.d.error||'No se pudo', false);
+}
+async function verGrupos(){
+  var cont=document.getElementById('grupos');
+  cont.innerHTML='<div class="d" style="color:var(--suave)">⏳ Cargando…</div>';
+  var r=await api('/api/grupos');
+  if(!r.ok){ cont.innerHTML='<div class="d" style="color:#ff9aa5">'+esc(r.d.error||'No se pudo')+'</div>'; return; }
+  cont.innerHTML='<div class="d" style="color:var(--suave);margin-bottom:6px">👥 '+r.d.grupos.length+' grupos</div>'+r.d.grupos.map(function(g){
+    return '<div class="ses"><div class="n" style="font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(g.nombre)+'</div><div class="pts" style="color:var(--cian)">'+g.miembros+'</div></div>';
+  }).join('')||'<div class="d">El bot no está en grupos.</div>';
+}
+// 📅 Anuncios programados
+var PROG=[];
+async function programar(){
+  var txt=document.getElementById('pTxt').value, cuando=document.getElementById('pCuando').value;
+  if(!txt.trim()){vista('mProg','Escribe el anuncio.',false);return;}
+  if(!cuando){vista('mProg','Elige la fecha y la hora.',false);return;}
+  var r=await api('/api/programar','POST',{texto:txt,cuando:new Date(cuando).getTime()});
+  if(r.ok){ vista('mProg','✅ Anuncio programado.',true); document.getElementById('pTxt').value=''; cargarProgramados(); }
+  else vista('mProg', r.d.error||'No se pudo', false);
+}
+async function cargarProgramados(){
+  var r=await api('/api/programados'); if(!r.ok)return;
+  PROG=r.d.programados||[];
+  document.getElementById('progLista').innerHTML=PROG.length?PROG.map(function(p,i){
+    return '<div class="ses"><div style="min-width:0"><div style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(p.texto)+'</div><div class="d">🕒 '+new Date(p.cuando).toLocaleString('es-CO')+'</div></div><button class="mini" style="margin-top:0" onclick="cancelarProg('+i+')">✖</button></div>';
+  }).join(''):'<div class="d" style="color:var(--suave)">No hay anuncios programados.</div>';
+}
+function cancelarProg(i){ var p=PROG[i]; if(!p)return; if(!confirm('¿Cancelar este anuncio programado?'))return; api('/api/cancelarprog','POST',{id:p.id}).then(function(r){ if(r.ok)cargarProgramados(); }); }
+// 🗑️ Borrar chat (del historial del panel, no de WhatsApp)
+async function borrarChat(){
+  if(!chatActual)return;
+  if(!confirm('¿Borrar este chat del historial del panel? (no lo borra en WhatsApp)'))return;
+  await api('/api/borrarchat','POST',{jid:chatActual});
+  volverChats();
+}
+// 🔔 Notificaciones (avisa cuando llega un mensaje nuevo, con la app abierta)
+var ULTIMOS={}, primeraCargaChats=true;
+function notificar(c){
+  if(!('Notification' in window) || Notification.permission!=='granted')return;
+  try{ new Notification('💬 '+c.nombre,{body:c.ultimo,icon:'icono.png',tag:c.jid}); }catch(e){}
+}
+// 🔌 Sub-bots y 📢 anuncio
+var SES=[];
+function desconectar(i){
+  var s=SES[i]; if(!s||!s.id)return;
+  if(!confirm('¿Desconectar '+s.nombre+'? Tendrá que volver a vincularse con #code.'))return;
+  api('/api/desconectar','POST',{sesion:s.id}).then(function(r){ if(r.ok){cargar();} else alert(r.d.error||'No se pudo'); });
+}
+async function anuncio(){
+  var t=document.getElementById('anTxt').value; if(!t.trim())return;
+  if(!confirm('¿Mandar este anuncio a TODOS los grupos del bot? Esto no se puede deshacer.'))return;
+  vista('mAnuncio','⏳ Enviando a los grupos…',true);
+  var r=await api('/api/anuncio','POST',{texto:t});
+  if(r.ok){ vista('mAnuncio','✅ Enviado a '+r.d.enviados+' de '+r.d.total+' grupos',true); document.getElementById('anTxt').value=''; }
+  else vista('mAnuncio', r.d.error||'No se pudo', false);
+}
+// 💬 Chats en vivo
+var chatActual=null, chatNombre='', timer=null;
+function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
+function hora(ts){try{return new Date(ts).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
+function iniciarTimer(){ if(timer)return; timer=setInterval(function(){
+  if(document.getElementById('app').classList.contains('oculto'))return;
+  if(chatActual) abrirChat(chatActual,chatNombre,true); else cargarChats();
+},4000); }
+var CHATS=[];
+async function cargarChats(){
+  var r=await api('/api/chats'); if(!r.ok)return;
+  CHATS=r.d.chats;
+  if(!primeraCargaChats){ CHATS.forEach(function(c){ if(ULTIMOS[c.jid] && c.ultimoTs>ULTIMOS[c.jid] && c.ultimo.indexOf('Tú: ')!==0) notificar(c); }); }
+  CHATS.forEach(function(c){ ULTIMOS[c.jid]=c.ultimoTs; }); primeraCargaChats=false;
+  var cont=document.getElementById('chatLista');
+  if(!CHATS.length){ cont.innerHTML='<div class="d" style="color:var(--suave);font-size:13px">Aún no llegan mensajes. En cuanto alguien le escriba al bot, aparecen aquí.</div>'; return; }
+  cont.innerHTML=CHATS.map(function(c,i){
+    return '<div class="chatit" onclick="abrirChatIdx('+i+')"><div style="min-width:0"><div class="cn">'+(c.esGrupo?'👥 ':'👤 ')+esc(c.nombre)+'</div><div class="cu">'+esc(c.ultimo)+'</div></div><div class="ch">'+hora(c.ultimoTs)+' ›</div></div>';
+  }).join('');
+}
+function abrirChatIdx(i){ var c=CHATS[i]; if(c) abrirChat(c.jid,c.nombre); }
+async function abrirChat(jid,nombre,silencio){
+  chatActual=jid; chatNombre=nombre||'';
+  document.getElementById('chatLista').classList.add('oculto');
+  document.getElementById('chatConv').classList.remove('oculto');
+  var r=await api('/api/chat?jid='+encodeURIComponent(jid)); if(!r.ok)return;
+  document.getElementById('chatTitulo').textContent=(r.d.esGrupo?'👥 ':'👤 ')+(r.d.nombre||nombre||'Chat');
+  var cont=document.getElementById('chatMsgs');
+  var abajo = cont.scrollHeight-cont.scrollTop-cont.clientHeight < 60;
+  cont.innerHTML=r.d.mensajes.map(function(m){
+    return '<div class="burbuja '+(m.fromMe?'mia':'suya')+'">'+((!m.fromMe&&r.d.esGrupo)?'<span class="q">'+esc(m.deNombre)+'</span>':'')+esc(m.texto)+'<span class="h">'+hora(m.ts)+'</span></div>';
+  }).join('')||'<div class="d" style="color:var(--suave)">Sin mensajes todavía.</div>';
+  if(abajo||!silencio) cont.scrollTop=cont.scrollHeight;
+}
+function volverChats(){ chatActual=null; document.getElementById('chatConv').classList.add('oculto'); document.getElementById('chatLista').classList.remove('oculto'); cargarChats(); }
+async function responder(){
+  var txt=document.getElementById('chatTxt').value;
+  if(!txt.trim()){return;}
+  var r=await api('/api/responder','POST',{jid:chatActual,texto:txt});
+  if(r.ok){ document.getElementById('chatTxt').value=''; vista('mChat','✅ Enviado',true); setTimeout(function(){document.getElementById('mChat').className='msg';},1500); abrirChat(chatActual,chatNombre,true); }
+  else vista('mChat', r.d.error||'No se pudo', false);
+}
+document.getElementById('clave').addEventListener('keydown',function(e){if(e.key==='Enter')entrar();});
+if(T) mostrarApp();
+// 📦 El APK lo sirve el bot (otra dirección). Si ya está armado, muestra el botón para descargarlo.
+var btnApk=document.getElementById('btnApk');
+btnApk.href=API+'/app.apk';
+try{ fetch(API+'/app.apk',{method:'HEAD',signal:AbortSignal.timeout(8000)}).then(function(r){ if(r.ok) btnApk.style.display='block'; }).catch(function(){}); }catch(e){}
+// 📥 Botón "Instalar app": aparece cuando el navegador deja instalar (HTTPS + no instalada aún)
+var promptInstalar=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();promptInstalar=e;document.getElementById('btnInstalar').classList.remove('oculto');});
+window.addEventListener('appinstalled',function(){promptInstalar=null;document.getElementById('btnInstalar').classList.add('oculto');});
+async function instalar(){
+  if(!promptInstalar){ alert('Para instalarla, abre el menú del navegador (⋮) y toca "Instalar app" o "Agregar a pantalla de inicio".'); return; }
+  promptInstalar.prompt();
+  try{ await promptInstalar.userChoice; }catch(e){}
+  promptInstalar=null; document.getElementById('btnInstalar').classList.add('oculto');
+}
+// 📱 Modo app: registra el service worker (con HTTPS). GitHub Pages es HTTPS, así que funciona.
+if('serviceWorker' in navigator && location.protocol==='https:'){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
