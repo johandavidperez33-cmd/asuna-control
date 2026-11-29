@@ -133,24 +133,38 @@ function iniciarTimer(){ if(timer)return; timer=setInterval(function(){
   if(chatActual) abrirChat(chatActual,chatNombre,true); else cargarChats();
 },4000); }
 var CHATS=[];
+function inicial(n){ var s=String(n||'').replace(/[^\p{L}\p{N}]/gu,'').trim(); return (s[0]||'?').toUpperCase(); }
+function colorAva(s){ var h=0; s=String(s||''); for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360; return 'linear-gradient(135deg,hsl('+h+',68%,62%),hsl('+((h+42)%360)+',68%,54%))'; }
+function fecha(ts){ try{ var d=new Date(ts),h=new Date(),ayer=new Date(h.getTime()-86400000);
+  if(d.toDateString()===h.toDateString()) return d.toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
+  if(d.toDateString()===ayer.toDateString()) return 'Ayer';
+  return d.toLocaleDateString('es-CO',{day:'2-digit',month:'2-digit'}); }catch(e){return '';} }
 async function cargarChats(){
   var r=await api('/api/chats'); if(!r.ok)return;
   CHATS=r.d.chats;
   if(!primeraCargaChats){ CHATS.forEach(function(c){ if(ULTIMOS[c.jid] && c.ultimoTs>ULTIMOS[c.jid] && c.ultimo.indexOf('Tú: ')!==0) notificar(c); }); }
   CHATS.forEach(function(c){ ULTIMOS[c.jid]=c.ultimoTs; }); primeraCargaChats=false;
+  pintarChats();
+}
+function pintarChats(){
+  var q=((document.getElementById('chatBuscar')||{}).value||'').toLowerCase().trim();
   var cont=document.getElementById('chatLista');
   if(!CHATS.length){ cont.innerHTML='<div class="d" style="color:var(--suave);font-size:13px">Aún no llegan mensajes. En cuanto alguien le escriba al bot, aparecen aquí.</div>'; return; }
-  cont.innerHTML=CHATS.map(function(c,i){
-    return '<div class="chatit" onclick="abrirChatIdx('+i+')"><div style="min-width:0"><div class="cn">'+(c.esGrupo?'👥 ':'👤 ')+esc(c.nombre)+'</div><div class="cu">'+esc(c.ultimo)+'</div></div><div class="ch">'+hora(c.ultimoTs)+' ›</div></div>';
-  }).join('');
+  var html='';
+  for(var i=0;i<CHATS.length;i++){ var c=CHATS[i];
+    if(q && (String(c.nombre)+' '+(c.numero||'')).toLowerCase().indexOf(q)<0) continue;
+    html+='<div class="chatit" onclick="abrirChatIdx('+i+')"><div class="ava" style="background:'+colorAva(c.jid)+'">'+(c.esGrupo?'👥':esc(inicial(c.nombre)))+'</div><div class="ci"><div class="cn">'+esc(c.nombre)+'</div><div class="cu">'+esc(c.ultimo)+'</div></div><div class="cmeta"><div class="ch">'+fecha(c.ultimoTs)+'</div></div></div>';
+  }
+  cont.innerHTML=html||'<div class="d" style="color:var(--suave)">Sin resultados.</div>';
 }
 function abrirChatIdx(i){ var c=CHATS[i]; if(c) abrirChat(c.jid,c.nombre); }
 async function abrirChat(jid,nombre,silencio){
   chatActual=jid; chatNombre=nombre||'';
+  var bus=document.getElementById('chatBuscar'); if(bus) bus.style.display='none';
   document.getElementById('chatLista').classList.add('oculto');
   document.getElementById('chatConv').classList.remove('oculto');
   var r=await api('/api/chat?jid='+encodeURIComponent(jid)); if(!r.ok)return;
-  document.getElementById('chatTitulo').textContent=(r.d.esGrupo?'👥 ':'👤 ')+(r.d.nombre||nombre||'Chat');
+  document.getElementById('chatTitulo').textContent=(r.d.esGrupo?'👥 ':'👤 ')+(r.d.nombre||nombre||'Chat')+(r.d.numero?'  ·  '+r.d.numero:'');
   var cont=document.getElementById('chatMsgs');
   var abajo = cont.scrollHeight-cont.scrollTop-cont.clientHeight < 60;
   cont.innerHTML=r.d.mensajes.map(function(m){
@@ -158,7 +172,7 @@ async function abrirChat(jid,nombre,silencio){
   }).join('')||'<div class="d" style="color:var(--suave)">Sin mensajes todavía.</div>';
   if(abajo||!silencio) cont.scrollTop=cont.scrollHeight;
 }
-function volverChats(){ chatActual=null; document.getElementById('chatConv').classList.add('oculto'); document.getElementById('chatLista').classList.remove('oculto'); cargarChats(); }
+function volverChats(){ chatActual=null; document.getElementById('chatConv').classList.add('oculto'); document.getElementById('chatLista').classList.remove('oculto'); var bus=document.getElementById('chatBuscar'); if(bus) bus.style.display=''; cargarChats(); }
 async function responder(){
   var txt=document.getElementById('chatTxt').value;
   if(!txt.trim()){return;}
