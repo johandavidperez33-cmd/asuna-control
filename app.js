@@ -139,12 +139,28 @@ function fecha(ts){ try{ var d=new Date(ts),h=new Date(),ayer=new Date(h.getTime
   if(d.toDateString()===h.toDateString()) return d.toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
   if(d.toDateString()===ayer.toDateString()) return 'Ayer';
   return d.toLocaleDateString('es-CO',{day:'2-digit',month:'2-digit'}); }catch(e){return '';} }
+var FOTOS={}; // jid -> url de la foto (o null si no tiene)
+function avatar(c,grande){
+  var f=FOTOS[c.jid];
+  var img=f?'<img src="'+esc(f)+'" onerror="this.remove()">':'';
+  return '<div class="ava'+(grande?' big':'')+'" style="background:'+colorAva(c.jid)+'">'+(c.esGrupo?'👥':esc(inicial(c.nombre)))+img+'</div>';
+}
 async function cargarChats(){
   var r=await api('/api/chats'); if(!r.ok)return;
   CHATS=r.d.chats;
   if(!primeraCargaChats){ CHATS.forEach(function(c){ if(ULTIMOS[c.jid] && c.ultimoTs>ULTIMOS[c.jid] && c.ultimo.indexOf('Tú: ')!==0) notificar(c); }); }
   CHATS.forEach(function(c){ ULTIMOS[c.jid]=c.ultimoTs; }); primeraCargaChats=false;
   pintarChats();
+  cargarFotos();
+}
+async function cargarFotos(){
+  var faltan=CHATS.map(function(c){return c.jid;}).filter(function(j){ return !(j in FOTOS); });
+  if(!faltan.length)return;
+  var r=await api('/api/fotos','POST',{jids:faltan});
+  if(!r.ok||!r.d.fotos)return;
+  var cambio=false;
+  for(var j in r.d.fotos){ FOTOS[j]=r.d.fotos[j]; cambio=true; }
+  if(cambio) pintarChats();
 }
 function pintarChats(){
   var q=((document.getElementById('chatBuscar')||{}).value||'').toLowerCase().trim();
@@ -153,7 +169,7 @@ function pintarChats(){
   var html='';
   for(var i=0;i<CHATS.length;i++){ var c=CHATS[i];
     if(q && (String(c.nombre)+' '+(c.numero||'')).toLowerCase().indexOf(q)<0) continue;
-    html+='<div class="chatit" onclick="abrirChatIdx('+i+')"><div class="ava" style="background:'+colorAva(c.jid)+'">'+(c.esGrupo?'👥':esc(inicial(c.nombre)))+'</div><div class="ci"><div class="cn">'+esc(c.nombre)+'</div><div class="cu">'+esc(c.ultimo)+'</div></div><div class="cmeta"><div class="ch">'+fecha(c.ultimoTs)+'</div></div></div>';
+    html+='<div class="chatit" onclick="abrirChatIdx('+i+')">'+avatar(c)+'<div class="ci"><div class="cn">'+esc(c.nombre)+'</div><div class="cu">'+esc(c.ultimo)+'</div></div><div class="cmeta"><div class="ch">'+fecha(c.ultimoTs)+'</div></div></div>';
   }
   cont.innerHTML=html||'<div class="d" style="color:var(--suave)">Sin resultados.</div>';
 }
@@ -164,7 +180,8 @@ async function abrirChat(jid,nombre,silencio){
   document.getElementById('chatLista').classList.add('oculto');
   document.getElementById('chatConv').classList.remove('oculto');
   var r=await api('/api/chat?jid='+encodeURIComponent(jid)); if(!r.ok)return;
-  document.getElementById('chatTitulo').textContent=(r.d.esGrupo?'👥 ':'👤 ')+(r.d.nombre||nombre||'Chat')+(r.d.numero?'  ·  '+r.d.numero:'');
+  var cc={jid:jid,nombre:r.d.nombre||nombre||'Chat',esGrupo:r.d.esGrupo};
+  document.getElementById('chatTitulo').innerHTML='<div style="display:flex;align-items:center;gap:10px">'+avatar(cc,true)+'<div style="min-width:0"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(cc.nombre)+'</div>'+(r.d.numero?'<div class="d" style="font-size:12px;color:var(--suave)">'+esc(r.d.numero)+'</div>':'')+'</div></div>';
   var cont=document.getElementById('chatMsgs');
   var abajo = cont.scrollHeight-cont.scrollTop-cont.clientHeight < 60;
   cont.innerHTML=r.d.mensajes.map(function(m){
