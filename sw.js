@@ -1,5 +1,5 @@
 // Service worker de Asuna Control: trae siempre lo último de la red; si no hay internet, usa lo guardado.
-const CACHE = 'asuna-control-v8';
+const CACHE = 'asuna-control-v9';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

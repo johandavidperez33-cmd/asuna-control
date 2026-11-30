@@ -138,11 +138,20 @@ async function abrirSub(i){
   GRUPOSSUB=r.d.grupos||[]; pintarGruposSub();
 }
 function pintarGruposSub(){
-  var cont=document.getElementById('subGrupos');
+  var cont=document.getElementById('subGrupos'), info=document.getElementById('subInfo');
+  var apag=GRUPOSSUB.filter(function(g){return g.apagado;}).length;
+  if(info) info.innerHTML='📊 '+GRUPOSSUB.length+' grupos · 🔔 '+(GRUPOSSUB.length-apag)+' activos · 🔕 '+apag+' apagados';
   if(!GRUPOSSUB.length){ cont.innerHTML='<div class="d" style="color:var(--suave)">Este sub-bot no está en ningún grupo.</div>'; return; }
   cont.innerHTML=GRUPOSSUB.map(function(g,i){
     return '<div class="gitem"><div style="min-width:0"><div class="gn">'+esc(g.nombre)+'</div><div class="gs">'+g.miembros+' miembros · '+(g.apagado?'🔕 apagado aquí':'🔔 activo')+'</div></div><div class="sw'+(g.apagado?' on':'')+'" onclick="toggleSub('+i+')"><b></b></div></div>';
   }).join('');
+}
+async function apagarTodosSub(apagar){
+  if(!SUBACT)return;
+  if(!confirm((apagar?'¿Apagar':'¿Encender')+' este sub-bot en TODOS sus grupos?'))return;
+  var r=await api('/api/subbotapagartodos','POST',{id:SUBACT,apagar:apagar});
+  if(r.ok){ GRUPOSSUB.forEach(function(g){g.apagado=apagar;}); pintarGruposSub(); }
+  else alert(r.d.error||'No se pudo');
 }
 async function toggleSub(i){
   var g=GRUPOSSUB[i]; if(!g||!SUBACT)return;

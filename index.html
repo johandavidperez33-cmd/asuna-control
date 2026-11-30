@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap"></noscript>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <div class="wrap">
@@ -156,10 +156,15 @@
 <div id="modalSub" class="modal" onclick="if(event.target===this)cerrarSub()">
   <div class="box">
     <div class="fila" style="align-items:center"><h3 id="subTit" style="flex:1;margin:0">Sub-bot</h3><button class="sec" style="width:auto;flex:0 0 auto;padding:8px 14px;margin:0" onclick="cerrarSub()">✖</button></div>
-    <div class="sub" style="margin:8px 0 12px">Toca el interruptor para <b>apagar</b> o <b>encender</b> el sub-bot en ese grupo.</div>
+    <div class="sub" style="margin:8px 0 10px">Toca el interruptor para <b>apagar</b> o <b>encender</b> el sub-bot en ese grupo.</div>
+    <div class="fila" style="margin-bottom:12px">
+      <button class="sec" style="margin:0;font-size:13px" onclick="apagarTodosSub(true)">🔕 Apagar en todos</button>
+      <button class="sec" style="margin:0;font-size:13px" onclick="apagarTodosSub(false)">🔔 Encender en todos</button>
+    </div>
+    <div id="subInfo" class="sub" style="margin:0 0 10px"></div>
     <div id="subGrupos"></div>
   </div>
 </div>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
