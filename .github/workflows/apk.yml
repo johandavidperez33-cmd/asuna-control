@@ -111,9 +111,13 @@ jobs:
         env:
           BUBBLEWRAP_KEYSTORE_PASSWORD: asuna-control
           BUBBLEWRAP_KEY_PASSWORD: asuna-control
-        # Bubblewrap pregunta "¿regenerar el proyecto? (Y/n)". Como en GitHub no hay
-        # nadie para contestar, le respondemos "sí" automáticamente con `yes`.
-        run: yes | bubblewrap build --skipPwaValidation
+        # Bubblewrap hace preguntas (regenerar, versionName, versionCode...). En GitHub no
+        # hay nadie para contestar, así que:
+        #  1) `update` regenera el proyecto Android desde twa-manifest.json (sin preguntar),
+        #  2) `build` lo arma. Les mandamos ENTER vacío (aceptar lo que ya trae) por si acaso.
+        run: |
+          yes '' | bubblewrap update --skipPwaValidation || true
+          yes '' | bubblewrap build --skipPwaValidation
 
       - name: Buscar el APK armado
         id: apk
