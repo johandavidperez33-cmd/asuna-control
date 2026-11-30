@@ -341,7 +341,7 @@ async function instalar(){
 }
 // ⬆️ Aviso "Actualizar app" — SOLO para cambios del APK en sí (el contenido ya se actualiza solo).
 // 👉 Sube APK_VERSION cada vez que cambie algo NATIVO del APK (apk.yml), NO por cambios de la página.
-var APK_VERSION=2, URL_APK='https://github.com/johandavidperez33-cmd/asuna-control/releases/download/apk/AsunaControl.apk';
+var APK_VERSION=3, URL_APK='https://github.com/johandavidperez33-cmd/asuna-control/releases/download/apk/AsunaControl.apk';
 // La versión del APK instalado viene en la dirección (?apk=N), que pone el propio APK. Si no hay, es viejo/navegador.
 function apkInstalado(){ try{ return Number(new URLSearchParams(location.search).get('apk'))||0; }catch(e){ return 0; } }
 function revisarActualizacion(){
