@@ -182,6 +182,14 @@ async function cargarOwners(){
   }).join('')):'<div class="d" style="color:var(--suave)">Solo el owner principal. Agrega uno arriba.</div>';
 }
 // 🔑 Código de vinculación (recuperar si banean el número)
+// 📋 Copia el código (solo letras/números, sin guiones) al portapapeles
+function copiarCodigo(id, btn){
+  var el=document.getElementById(id); if(!el) return;
+  var txt=(el.textContent||'').replace(/[^0-9A-Za-z]/g,'');
+  var ok=function(){ if(btn){ var o=btn.textContent; btn.textContent='✅ ¡Copiado!'; setTimeout(function(){ btn.textContent=o; },1600); } };
+  var fallback=function(){ try{ var t=document.createElement('textarea'); t.value=txt; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.focus(); t.select(); document.execCommand('copy'); document.body.removeChild(t); ok(); }catch(e){} };
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(ok,fallback); } else fallback(); }catch(e){ fallback(); }
+}
 async function vincularPrincipal(){
   var cod=document.getElementById('pCodigo'); if(cod)cod.style.display='none';
   if(!confirm('Esto genera un código NUEVO para vincular a Asuna (el número principal). ¿Continuar?')) return;
@@ -189,7 +197,7 @@ async function vincularPrincipal(){
   var r=await api('/api/codigoprincipal','POST',{});
   if(r.ok && r.d.codigo){
     if(cod){ cod.style.display='block';
-      cod.innerHTML='<div class="d">Código (válido 3 minutos) para el número PRINCIPAL:</div><div style="font-family:Monoton,monospace;font-size:30px;color:var(--rojosoft);letter-spacing:3px;margin:8px 0;text-shadow:0 0 12px rgba(228,19,60,.5)">'+esc(r.d.codigo)+'</div><div class="d">En el WhatsApp de Asuna: ⋮ → Dispositivos vinculados → Vincular con número de teléfono → escríbelo.</div>'; }
+      cod.innerHTML='<div class="d">Código (válido 3 minutos) para el número PRINCIPAL:</div><div id="pCodTxt" style="font-family:Monoton,monospace;font-size:30px;color:var(--rojosoft);letter-spacing:3px;margin:8px 0;text-shadow:0 0 12px rgba(228,19,60,.5)">'+esc(r.d.codigo)+'</div><button class="sec" onclick="copiarCodigo(\'pCodTxt\',this)">📋 Copiar código</button><div class="d" style="margin-top:6px">En el WhatsApp de Asuna: ⋮ → Dispositivos vinculados → Vincular con número de teléfono → pégalo.</div>'; }
     vista('mPrinc','✅ Código generado. Vincula a Asuna.',true);
   } else vista('mPrinc', r.d.error||'No se pudo generar el código', false);
 }
@@ -201,7 +209,7 @@ async function generarCodigo(){
   var r=await api('/api/codigo','POST',{numero:num});
   if(r.ok && r.d.codigo){
     if(cod){ cod.style.display='block';
-      cod.innerHTML='<div class="d">Código (válido 3 minutos):</div><div style="font-family:Monoton,monospace;font-size:30px;color:var(--rojosoft);letter-spacing:3px;margin:8px 0;text-shadow:0 0 12px rgba(228,19,60,.5)">'+esc(r.d.codigo)+'</div><div class="d">En el otro WhatsApp: ⋮ → Dispositivos vinculados → Vincular con número de teléfono → escríbelo.</div>'; }
+      cod.innerHTML='<div class="d">Código (válido 3 minutos):</div><div id="vCodTxt" style="font-family:Monoton,monospace;font-size:30px;color:var(--rojosoft);letter-spacing:3px;margin:8px 0;text-shadow:0 0 12px rgba(228,19,60,.5)">'+esc(r.d.codigo)+'</div><button class="sec" onclick="copiarCodigo(\'vCodTxt\',this)">📋 Copiar código</button><div class="d" style="margin-top:6px">En el otro WhatsApp: ⋮ → Dispositivos vinculados → Vincular con número de teléfono → pégalo.</div>'; }
     vista('mVinc','✅ Código generado',true);
   } else vista('mVinc', r.d.error||'No se pudo generar el código', false);
 }
@@ -233,7 +241,7 @@ async function cambiarPrincipal(){
   vista('mCambiar','⏳ Cambiando… genera el código (puede tardar ~20s). Ten listo el WhatsApp del número nuevo.',true);
   var r=await api('/api/cambiarprincipal','POST',{numero:num,maestra:maestra});
   if(r.ok && r.d.codigo){ if(cod){ cod.style.display='block';
-      cod.innerHTML='<div class="d">Código (3 min) para el número NUEVO:</div><div style="font-family:Monoton,monospace;font-size:28px;color:var(--rojosoft);letter-spacing:3px;margin:8px 0;text-shadow:0 0 12px rgba(228,19,60,.5)">'+esc(r.d.codigo)+'</div><div class="d">En el WhatsApp del número nuevo: ⋮ → Dispositivos vinculados → Vincular con número de teléfono → escríbelo.</div>'; }
+      cod.innerHTML='<div class="d">Código (3 min) para el número NUEVO:</div><div id="cpCodTxt" style="font-family:Monoton,monospace;font-size:28px;color:var(--rojosoft);letter-spacing:3px;margin:8px 0;text-shadow:0 0 12px rgba(228,19,60,.5)">'+esc(r.d.codigo)+'</div><button class="sec" onclick="copiarCodigo(\'cpCodTxt\',this)">📋 Copiar código</button><div class="d" style="margin-top:6px">En el WhatsApp del número nuevo: ⋮ → Dispositivos vinculados → Vincular con número de teléfono → pégalo.</div>'; }
     vista('mCambiar','✅ Código generado. Vincula el número nuevo.',true); }
   else vista('mCambiar', r.d.error||'No se pudo', false);
 }
