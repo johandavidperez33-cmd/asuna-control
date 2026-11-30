@@ -21,7 +21,7 @@ async function entrar(){
   if(r.ok && r.d.token){ T=r.d.token; localStorage.setItem('panel_token',T); mostrarApp(); }
   else vista('mLogin', r.d.error||'No se pudo entrar', false);
 }
-function mostrarApp(){ document.getElementById('login').classList.add('oculto'); document.getElementById('app').classList.remove('oculto'); cargar(); cargarChats(); cargarProgramados(); cargarOwners(); iniciarTimer();
+function mostrarApp(){ document.getElementById('login').classList.add('oculto'); document.getElementById('app').classList.remove('oculto'); cargar(); cargarChats(); cargarProgramados(); cargarOwners(); cargarSubcodigo(); cargarMaestra(); iniciarTimer();
   try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission(); }catch(e){} }
 function salir(){ T=''; localStorage.removeItem('panel_token'); document.getElementById('app').classList.add('oculto'); document.getElementById('login').classList.remove('oculto'); }
 var ESTADO=null, SRV=null;
@@ -193,6 +193,33 @@ async function generarCodigo(){
       cod.innerHTML='<div class="d">Código (válido 3 minutos):</div><div style="font-family:Monoton,monospace;font-size:30px;color:var(--rojosoft);letter-spacing:3px;margin:8px 0;text-shadow:0 0 12px rgba(228,19,60,.5)">'+esc(r.d.codigo)+'</div><div class="d">En el otro WhatsApp: ⋮ → Dispositivos vinculados → Vincular con número de teléfono → escríbelo.</div>'; }
     vista('mVinc','✅ Código generado',true);
   } else vista('mVinc', r.d.error||'No se pudo generar el código', false);
+}
+// 🤖 Interruptor: sub-bots pueden dar código
+var SUBCOD=false;
+async function cargarSubcodigo(){ var r=await api('/api/subcodigo'); if(!r.ok)return; SUBCOD=!!r.d.activo; var sw=document.getElementById('swSubcod'); if(sw)sw.classList.toggle('on',SUBCOD); }
+async function toggleSubcodigo(){ var nuevo=!SUBCOD; var r=await api('/api/subcodigo','POST',{activar:nuevo}); if(r.ok){ SUBCOD=!!r.d.activo; var sw=document.getElementById('swSubcod'); if(sw)sw.classList.toggle('on',SUBCOD); } else { vista('mVinc', r.d.error||'No se pudo', false); } }
+// 🔴 Clave maestra + cambiar número principal
+var MAESTRA_SET=false;
+async function cargarMaestra(){ var r=await api('/api/maestra'); if(!r.ok)return; MAESTRA_SET=!!r.d.configurada;
+  var act=document.getElementById('maestraActual'); if(act)act.classList.toggle('oculto',!MAESTRA_SET);
+  var h=document.getElementById('maestraHint'); if(h)h.textContent=MAESTRA_SET?'Ya tienes clave maestra. Para cambiarla: pon la actual y la nueva.':'Aún no tienes clave maestra. Ponla aquí (solo tú la sabrás):'; }
+async function guardarMaestra(){
+  var nueva=(document.getElementById('maestraNueva')||{}).value||'', actual=(document.getElementById('maestraActual')||{}).value||'';
+  var r=await api('/api/maestra','POST',{nueva:nueva,actual:actual});
+  if(r.ok){ vista('mCambiar','✅ Clave maestra guardada',true); document.getElementById('maestraNueva').value=''; var a=document.getElementById('maestraActual'); if(a)a.value=''; cargarMaestra(); }
+  else vista('mCambiar', r.d.error||'No se pudo', false);
+}
+async function cambiarPrincipal(){
+  var num=String((document.getElementById('cpNum')||{}).value||'').replace(/[^0-9]/g,''), maestra=(document.getElementById('cpMaestra')||{}).value||'';
+  var cod=document.getElementById('cpCodigo'); if(cod)cod.style.display='none';
+  if(num.length<10){ vista('mCambiar','Escribe el número NUEVO con código de país.',false); return; }
+  if(!confirm('⚠️ Esto DESVINCULA el número principal actual y vincula el NUEVO. Úsalo solo si estás seguro. ¿Continuar?')) return;
+  vista('mCambiar','⏳ Cambiando… genera el código (puede tardar ~20s). Ten listo el WhatsApp del número nuevo.',true);
+  var r=await api('/api/cambiarprincipal','POST',{numero:num,maestra:maestra});
+  if(r.ok && r.d.codigo){ if(cod){ cod.style.display='block';
+      cod.innerHTML='<div class="d">Código (3 min) para el número NUEVO:</div><div style="font-family:Monoton,monospace;font-size:28px;color:var(--rojosoft);letter-spacing:3px;margin:8px 0;text-shadow:0 0 12px rgba(228,19,60,.5)">'+esc(r.d.codigo)+'</div><div class="d">En el WhatsApp del número nuevo: ⋮ → Dispositivos vinculados → Vincular con número de teléfono → escríbelo.</div>'; }
+    vista('mCambiar','✅ Código generado. Vincula el número nuevo.',true); }
+  else vista('mCambiar', r.d.error||'No se pudo', false);
 }
 // 📅 Anuncios programados
 var PROG=[];

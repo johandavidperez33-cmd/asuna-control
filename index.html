@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Audiowide&family=Monoton&family=Chakra+Petch:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Audiowide&family=Monoton&family=Chakra+Petch:wght@500;600;700&display=swap"></noscript>
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <div class="bg"></div><div class="bgfade"></div><div class="scan"></div>
@@ -147,6 +147,7 @@
     <input id="vNum" placeholder="Número con código (ej: 573001234567)" inputmode="numeric">
     <button onclick="generarCodigo()">🔑 Generar código</button>
     <div id="vCodigo" style="display:none;text-align:center;margin-top:10px"></div>
+    <div class="gitem" style="margin-top:10px"><div style="min-width:0"><div class="gn" style="font-size:13px">🤖 Sub-bots pueden dar código</div><div class="gs">Si lo activas, cualquier sub-bot entrega códigos (útil si banean el principal).</div></div><div class="sw" id="swSubcod" onclick="toggleSubcodigo()"><b></b></div></div>
     <div id="mVinc" class="msg"></div>
   </div>
 
@@ -160,6 +161,22 @@
     </div>
     <div id="ownersLista" style="margin-top:8px"></div>
     <div id="mOwner" class="msg"></div>
+  </div>
+
+  <div class="card ancho">
+    <h2>🔴 Cambiar número principal</h2>
+    <div class="d" style="margin-bottom:8px">Protegido con tu <b>clave maestra</b> (aparte de la del panel, solo tú la sabes). Úsalo si banearon el número principal: vincula uno nuevo como principal.</div>
+    <div id="maestraBox" style="border:1px dashed var(--borde);border-radius:8px;padding:10px;margin-bottom:10px">
+      <div id="maestraHint" class="d" style="margin-bottom:4px">Pon tu clave maestra:</div>
+      <input id="maestraActual" type="password" placeholder="Clave maestra actual" class="oculto" autocomplete="off">
+      <input id="maestraNueva" type="password" placeholder="Clave maestra (mín. 4)" autocomplete="off">
+      <button class="sec" onclick="guardarMaestra()">🔐 Guardar clave maestra</button>
+    </div>
+    <input id="cpNum" placeholder="Número NUEVO con código (ej: 573001234567)" inputmode="numeric">
+    <input id="cpMaestra" type="password" placeholder="Tu clave maestra" autocomplete="off">
+    <button class="peligro" onclick="cambiarPrincipal()">🔴 Cambiar número principal</button>
+    <div id="cpCodigo" style="display:none;text-align:center;margin-top:10px"></div>
+    <div id="mCambiar" class="msg"></div>
   </div>
 
   <div class="card ancho">
@@ -188,6 +205,6 @@
     <div id="subGrupos"></div>
   </div>
 </div>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
