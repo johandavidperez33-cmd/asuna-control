@@ -339,5 +339,17 @@ async function instalar(){
   try{ await promptInstalar.userChoice; }catch(e){}
   promptInstalar=null; document.getElementById('btnInstalar').classList.add('oculto');
 }
+// ⬆️ Aviso "Actualizar app" — SOLO para cambios del APK en sí (el contenido ya se actualiza solo).
+// 👉 Sube APK_VERSION cada vez que cambie algo NATIVO del APK (apk.yml), NO por cambios de la página.
+var APK_VERSION=2, URL_APK='https://github.com/johandavidperez33-cmd/asuna-control/releases/download/apk/AsunaControl.apk';
+function revisarActualizacion(){
+  var v; try{ v=localStorage.getItem('apk_ver'); }catch(e){ return; }
+  if(v===null){ try{localStorage.setItem('apk_ver',String(APK_VERSION));}catch(e){} return; } // primera vez: marca la actual como base
+  if(Number(v)>=APK_VERSION) return;
+  var b=document.getElementById('updBanner'); if(b) b.classList.remove('oculto');
+}
+function actualizarApp(){ try{localStorage.setItem('apk_ver',String(APK_VERSION));}catch(e){} var b=document.getElementById('updBanner'); if(b)b.classList.add('oculto'); location.href=URL_APK; }
+function cerrarUpd(){ try{localStorage.setItem('apk_ver',String(APK_VERSION));}catch(e){} var b=document.getElementById('updBanner'); if(b)b.classList.add('oculto'); }
+revisarActualizacion();
 // 📱 Modo app: registra el service worker (con HTTPS). GitHub Pages es HTTPS, así que funciona.
 if('serviceWorker' in navigator && location.protocol==='https:'){ navigator.serviceWorker.register('sw.js').catch(function(){}); }

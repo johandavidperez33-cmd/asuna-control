@@ -39,6 +39,9 @@ button:active{transform:translateY(1px)}
 .oculto{display:none}
 #btnInstalar{background:linear-gradient(90deg,#4dd8ff,#5dffa8);color:#061018;margin:0 0 14px;font-weight:800}
 #btnApk{display:block;text-align:center;text-decoration:none;background:linear-gradient(90deg,#ffcf5d,#ff9a5a);color:#1a1200;border-radius:12px;padding:13px;font-weight:800;margin:0 0 14px}
+.updban{display:flex;align-items:center;gap:11px;background:linear-gradient(90deg,#113a2e,#12866e);border:1px solid #12866e;color:#eaf6f1;border-radius:12px;padding:11px 14px;margin:0 0 14px;font-size:14px}
+.updban button{width:auto;flex:0 0 auto;padding:8px 16px;margin:0;background:#fff;color:#0b5e4e;border-radius:9px;font-size:13px;font-weight:800}
+.updban .x{margin-left:2px;cursor:pointer;opacity:.85;font-size:16px;padding:2px 4px}
 .mini{width:auto;padding:5px 11px;font-size:12px;margin-top:6px;background:#3a1420;border:1px solid #913;color:#ff9aa5;font-weight:600}
 .chip{display:inline-block;background:#241430;border:1px solid var(--borde);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--suave);margin:2px}
 .pie{color:var(--suave);font-size:11px;text-align:center;margin:18px 0 6px}
