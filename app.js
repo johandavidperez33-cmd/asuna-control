@@ -1,6 +1,6 @@
 // 🌹 Asuna Control — app para administrar el bot (habla con la API del bot por internet).
 // La API vive en el servidor del bot; aquí solo está la pantalla.
-var API = 'https://panel.162-35-44-231.sslip.io';
+var API = 'https://panel.64-205-78-51.sslip.io';
 
 var T = localStorage.getItem('panel_token') || '';
 var LATENCIA = null; // ms que tarda el bot en responder (velocidad)
