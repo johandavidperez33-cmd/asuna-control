@@ -92,7 +92,7 @@ jobs:
             "generatorApp": "asuna-apk-ci",
             "webManifestUrl": "https://johandavidperez33-cmd.github.io/asuna-control/manifest.json",
             "fullScopeUrl": "https://johandavidperez33-cmd.github.io/asuna-control/",
-            "fallbackType": "customtabs",
+            "fallbackType": "webview",
             "features": {},
             "alphaDependencies": { "enabled": false },
             "enableSiteSettingsShortcut": true,

@@ -61,9 +61,13 @@
       </div>
       <div id="chatTitulo" style="font-weight:700;margin:10px 2px 6px;color:var(--cian)"></div>
       <div id="chatMsgs"></div>
+      <div id="emojiPanel" class="emojipanel oculto"></div>
+      <div id="grabando" class="grabando oculto"><span class="recdot"></span> Grabando <span id="recTime">0:00</span><div style="flex:1"></div><button type="button" class="mini" onclick="cancelarAudio()">✖</button><button type="button" class="mini env" onclick="enviarAudio()">➤ Enviar</button></div>
       <div class="composer">
+        <button type="button" class="cbtn" onclick="toggleEmojis()" aria-label="Emojis">😊</button>
         <textarea id="chatTxt" placeholder="Escribe un mensaje…" rows="1"></textarea>
-        <button class="enviar" onclick="responder()" aria-label="Enviar">➤</button>
+        <button type="button" class="cbtn" id="btnMic" onclick="grabarAudio()" aria-label="Nota de voz">🎤</button>
+        <button type="button" class="enviar oculto" id="btnEnviar" onclick="responder()" aria-label="Enviar">➤</button>
       </div>
       <div id="mChat" class="msg"></div>
     </div>

@@ -8,7 +8,7 @@ function vista(m,t,ok){var e=document.getElementById(m);e.className='msg '+(ok?'
 async function api(ruta,metodo,cuerpo){
   var t0=Date.now();
   try{
-    var r = await fetch(API+ruta,{method:metodo||'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+T},body:cuerpo?JSON.stringify(cuerpo):undefined,signal:AbortSignal.timeout(15000)});
+    var r = await fetch(API+ruta,{method:metodo||'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+T},body:cuerpo?JSON.stringify(cuerpo):undefined,signal:AbortSignal.timeout(ruta==='/api/responderaudio'?30000:15000)});
     LATENCIA=Date.now()-t0;
     var d = {}; try{ d = await r.json(); }catch(e){}
     if(r.status===401 && ruta!=='/api/login'){ salir(); }
@@ -254,6 +254,7 @@ function pintarChats(){
 function abrirChatIdx(i){ var c=CHATS[i]; if(c) abrirChat(c.jid,c.nombre); }
 async function abrirChat(jid,nombre,silencio){
   chatActual=jid; chatNombre=nombre||'';
+  if(!silencio){ var ep=document.getElementById('emojiPanel'); if(ep)ep.classList.add('oculto'); cancelarAudio(); actualizarBotonEnvio(); }
   var bus=document.getElementById('chatBuscar'); if(bus) bus.style.display='none';
   document.getElementById('chatLista').classList.add('oculto');
   document.getElementById('chatConv').classList.remove('oculto');
@@ -276,15 +277,57 @@ async function responder(){
   var txt=document.getElementById('chatTxt').value;
   if(!txt.trim()){return;}
   var r=await api('/api/responder','POST',{jid:chatActual,texto:txt});
-  if(r.ok){ var ct=document.getElementById('chatTxt'); ct.value=''; ct.style.height=''; vista('mChat','✅ Enviado',true); setTimeout(function(){document.getElementById('mChat').className='msg';},1500); abrirChat(chatActual,chatNombre,true); }
+  if(r.ok){ var ct=document.getElementById('chatTxt'); ct.value=''; ct.style.height=''; actualizarBotonEnvio(); vista('mChat','✅ Enviado',true); setTimeout(function(){document.getElementById('mChat').className='msg';},1500); abrirChat(chatActual,chatNombre,true); }
   else vista('mChat', r.d.error||'No se pudo', false);
 }
 document.getElementById('clave').addEventListener('keydown',function(e){if(e.key==='Enter')entrar();});
-// ✍️ Enter envía (Shift+Enter = salto de línea); la cajita crece sola
+// ✍️ Enter envía (Shift+Enter = salto de línea); la cajita crece sola; cambia 🎤/➤
+function actualizarBotonEnvio(){ var ct=document.getElementById('chatTxt'); if(!ct)return; var hay=ct.value.trim().length>0;
+  var m=document.getElementById('btnMic'), s=document.getElementById('btnEnviar');
+  if(m)m.classList.toggle('oculto',hay); if(s)s.classList.toggle('oculto',!hay); }
 (function(){ var ct=document.getElementById('chatTxt'); if(!ct)return;
   ct.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); responder(); } });
-  ct.addEventListener('input',function(){ ct.style.height='auto'; ct.style.height=Math.min(130,ct.scrollHeight)+'px'; });
+  ct.addEventListener('input',function(){ ct.style.height='auto'; ct.style.height=Math.min(130,ct.scrollHeight)+'px'; actualizarBotonEnvio(); });
 })();
+// 😊 Emojis
+var EMOJIS='😀 😁 😂 🤣 😊 😍 😘 😎 🤩 🥳 😇 🙂 😉 😌 😋 😜 🤗 🤔 😐 😴 😭 😢 😤 😡 🤬 😏 👍 👎 👏 🙏 💪 🙌 👌 ✌️ 🤝 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 💕 ✨ 🔥 🎉 🎁 💯 ✅ ❌ ⚠️ ⭐ 🌹 🥀 💰 🤖 📢 🎵 🥺 😅'.split(' ');
+function toggleEmojis(){ var p=document.getElementById('emojiPanel'); if(!p)return;
+  if(!p.innerHTML) p.innerHTML=EMOJIS.map(function(e){return '<button type="button" onclick="ponerEmoji(\''+e+'\')">'+e+'</button>';}).join('');
+  p.classList.toggle('oculto'); }
+function ponerEmoji(e){ var t=document.getElementById('chatTxt'); if(!t)return; t.value+=e; t.focus(); actualizarBotonEnvio(); }
+// 🎤 Notas de voz
+var mediaRec=null, audioChunks=[], recTimer=null, recStart=0, recStream=null;
+function limpiarRec(){ clearInterval(recTimer); recTimer=null; if(recStream){try{recStream.getTracks().forEach(function(t){t.stop();});}catch(e){} recStream=null;} var g=document.getElementById('grabando'); if(g)g.classList.add('oculto'); }
+async function grabarAudio(){
+  if(mediaRec)return;
+  if(!navigator.mediaDevices||!window.MediaRecorder){ alert('Este navegador no permite grabar audio aquí.'); return; }
+  try{ recStream=await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ alert('Para mandar notas de voz, dale permiso al micrófono.'); return; }
+  audioChunks=[];
+  try{ mediaRec=new MediaRecorder(recStream); }catch(e){ try{mediaRec=new MediaRecorder(recStream,{mimeType:'audio/webm'});}catch(e2){ alert('No pude grabar en este dispositivo.'); limpiarRec(); return; } }
+  mediaRec.ondataavailable=function(e){ if(e.data&&e.data.size>0)audioChunks.push(e.data); };
+  mediaRec.start(); recStart=Date.now();
+  var g=document.getElementById('grabando'); if(g)g.classList.remove('oculto');
+  recTimer=setInterval(function(){ var s=Math.floor((Date.now()-recStart)/1000); var el=document.getElementById('recTime'); if(el)el.textContent=Math.floor(s/60)+':'+('0'+(s%60)).slice(-2); if(s>=120)enviarAudio(); },300);
+}
+function cancelarAudio(){ if(mediaRec){ try{mediaRec.stop();}catch(e){} } mediaRec=null; audioChunks=[]; limpiarRec(); }
+function enviarAudio(){
+  if(!mediaRec){ limpiarRec(); return; }
+  var dur=Date.now()-recStart, mime=mediaRec.mimeType||'audio/webm', mr=mediaRec; mediaRec=null;
+  mr.addEventListener('stop',function(){
+    limpiarRec();
+    if(dur<400||!audioChunks.length) return;
+    var blob=new Blob(audioChunks,{type:mime});
+    var reader=new FileReader(); reader.onloadend=function(){ subirAudio(reader.result, blob.type); }; reader.readAsDataURL(blob);
+  },{once:true});
+  try{ mr.stop(); }catch(e){ limpiarRec(); }
+}
+async function subirAudio(dataUrl, mime){
+  vista('mChat','⏳ Enviando nota de voz…',true);
+  var r=await api('/api/responderaudio','POST',{jid:chatActual,audio:dataUrl,mime:mime});
+  if(r.ok){ vista('mChat','✅ Nota de voz enviada',true); setTimeout(function(){var m=document.getElementById('mChat');if(m)m.className='msg';},1500); abrirChat(chatActual,chatNombre,true); }
+  else vista('mChat', r.d.error||'No se pudo enviar el audio', false);
+}
 if(T) mostrarApp();
 // 📥 Botón "Instalar app": aparece cuando el navegador deja instalar (HTTPS + no instalada aún)
 var promptInstalar=null;
