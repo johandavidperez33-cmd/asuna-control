@@ -52,15 +52,32 @@ button:active{transform:translateY(1px)}
 .ci .cu{font-size:12px;color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cmeta{flex-shrink:0;text-align:right;min-width:42px}
 .cmeta .ch{font-size:10px;color:var(--suave)}
-#chatMsgs{max-height:340px;overflow-y:auto;background:#0c0714;border:1px solid var(--borde);border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:6px;margin:6px 0}
-.burbuja{max-width:80%;padding:7px 11px;border-radius:12px;font-size:14px;word-wrap:break-word}
-.burbuja .q{display:block;font-size:11px;color:var(--cian);font-weight:700;margin-bottom:2px}
-.burbuja .h{display:block;font-size:10px;color:var(--suave);text-align:right;margin-top:2px}
-.mia{align-self:flex-end;background:linear-gradient(90deg,#4a1130,#6a1a3f);border:1px solid var(--rosa)}
-.suya{align-self:flex-start;background:#160a1e;border:1px solid var(--borde)}
-.burbuja .h .tick{color:#4dd8ff;font-size:11px;margin-left:3px;letter-spacing:-2px}
-.fsep{align-self:center;margin:4px 0}
-.fsep span{background:#241430;border:1px solid var(--borde);color:var(--suave);font-size:11px;padding:3px 12px;border-radius:12px}
+/* 💬 Chat estilo WhatsApp */
+#chatMsgs{height:58vh;min-height:300px;max-height:60vh;overflow-y:auto;background:#0b141a;border:1px solid var(--borde);border-radius:14px;padding:12px 10px;display:flex;flex-direction:column;gap:3px;margin:6px 0}
+.burbuja{position:relative;max-width:82%;padding:6px 10px 5px;border-radius:9px;font-size:14px;line-height:1.35;word-wrap:break-word;box-shadow:0 1px 1px rgba(0,0,0,.28);margin-top:4px}
+.burbuja .q{display:block;font-size:11px;color:#8ad4ff;font-weight:700;margin-bottom:2px}
+.burbuja .h{float:right;font-size:10px;color:rgba(233,237,245,.55);margin:6px -2px -2px 10px}
+.mia{align-self:flex-end;background:#0b5e4e;color:#eaf6f1;border-top-right-radius:3px}
+.suya{align-self:flex-start;background:#222c38;color:var(--texto);border-top-left-radius:3px}
+.mia::after{content:"";position:absolute;right:-7px;top:0;border:7px solid transparent;border-top-color:#0b5e4e;border-right-width:0}
+.suya::after{content:"";position:absolute;left:-7px;top:0;border:7px solid transparent;border-top-color:#222c38;border-left-width:0}
+.burbuja .h .tick{color:#53bdeb;font-size:11px;margin-left:3px;letter-spacing:-2px}
+.fsep{align-self:center;margin:8px 0 4px}
+.fsep span{background:#1d2a33;color:#cdd6de;font-size:11px;padding:4px 13px;border-radius:12px;box-shadow:0 1px 1px rgba(0,0,0,.2)}
+/* ✍️ Barra de escribir */
+.composer{display:flex;align-items:flex-end;gap:8px;margin:8px 0 2px}
+.composer textarea{flex:1;margin:0;min-height:46px;max-height:130px;border-radius:23px;padding:12px 17px;resize:none}
+.enviar{flex:0 0 46px;width:46px;height:46px;border-radius:50%;padding:0;margin:0;font-size:19px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0b5e4e,#12866e)}
+/* ❤️ Salud del bot */
+.salban{padding:10px 12px;border-radius:12px;font-weight:700;font-size:13px;margin-bottom:11px;text-align:center}
+.salban.ok{background:#0f2a1c;color:var(--verde);border:1px solid #1d5}
+.salban.warn{background:#2a230f;color:var(--oro);border:1px solid #a80}
+.salban.bad{background:#2a0f14;color:#ff9aa5;border:1px solid #913}
+.salrow{display:flex;align-items:center;gap:11px;padding:9px 11px;border:1px solid var(--borde);border-radius:11px;margin-bottom:7px;background:#0e0816}
+.salrow .pill{flex:0 0 auto;font-size:15px}
+.salrow .sl{min-width:0;flex:1}
+.salrow .slt{font-weight:600;font-size:13px}
+.salrow .sld{font-size:11px;color:var(--suave);margin-top:1px}
 /* 🖥️ Servidor */
 .med{margin-bottom:10px}
 .med .lab{display:flex;justify-content:space-between;font-size:12px;color:var(--suave);margin-bottom:4px}

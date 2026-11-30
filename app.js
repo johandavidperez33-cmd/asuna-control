@@ -24,10 +24,34 @@ async function entrar(){
 function mostrarApp(){ document.getElementById('login').classList.add('oculto'); document.getElementById('app').classList.remove('oculto'); cargar(); cargarChats(); cargarProgramados(); iniciarTimer();
   try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission(); }catch(e){} }
 function salir(){ T=''; localStorage.removeItem('panel_token'); document.getElementById('app').classList.add('oculto'); document.getElementById('login').classList.remove('oculto'); }
+var ESTADO=null, SRV=null;
+function salPill(e){ return '<span class="pill">'+(e==='ok'?'🟢':e==='warn'?'🟡':'🔴')+'</span>'; }
+function salRow(ic,txt,e,det){ return '<div class="salrow">'+salPill(e)+'<div class="sl"><div class="slt">'+ic+' '+esc(txt)+'</div>'+(det?'<div class="sld">'+esc(det)+'</div>':'')+'</div></div>'; }
+function pintarSalud(){
+  var cont=document.getElementById('salud'); if(!cont)return;
+  if(!ESTADO){ return; }
+  var filas=[], peor='ok';
+  function marcar(e){ if(e==='bad')peor='bad'; else if(e==='warn'&&peor!=='bad')peor='warn'; }
+  var ses=ESTADO.sesiones||[];
+  var prin=ses.filter(function(s){return !s.id;})[0];
+  var pe=(prin&&prin.conectado)?'ok':'bad'; marcar(pe);
+  filas.push(salRow('🤖','Asuna principal',pe, pe==='ok'?'Conectada a WhatsApp':'❗ Desconectada'));
+  var subs=ses.filter(function(s){return s.id;});
+  if(subs.length){ var okc=subs.filter(function(s){return s.conectado;}).length; var se=okc===subs.length?'ok':(okc===0?'bad':'warn'); marcar(se);
+    filas.push(salRow('🧩','Sub-bots',se, okc+' de '+subs.length+' conectados')); }
+  if(typeof LATENCIA==='number'){ var ve=LATENCIA<1200?'ok':(LATENCIA<3000?'warn':'bad'); marcar(ve);
+    filas.push(salRow('⚡','Velocidad',ve, LATENCIA+' ms de respuesta')); }
+  if(SRV&&SRV.ram){ var ramP=Math.round((SRV.ram.total-SRV.ram.libre)/SRV.ram.total*100); var re=ramP<85?'ok':(ramP<95?'warn':'bad'); marcar(re);
+    filas.push(salRow('🧠','Memoria (RAM)',re, ramP+'% usada')); }
+  if(SRV&&SRV.disco){ var dP=Math.round((SRV.disco.total-SRV.disco.libre)/SRV.disco.total*100); var de=dP<90?'ok':(dP<97?'warn':'bad'); marcar(de);
+    filas.push(salRow('💾','Disco',de, gb(SRV.disco.libre)+' GB libres')); }
+  var ban= peor==='ok'?'<div class="salban ok">✅ Todo funciona bien</div>':(peor==='warn'?'<div class="salban warn">🟡 Casi todo bien — revisa lo amarillo</div>':'<div class="salban bad">🔴 Hay algo que revisar</div>');
+  cont.innerHTML=ban+filas.join('');
+}
 async function cargar(){
   var r=await api('/api/estado');
   if(!r.ok) return;
-  var d=r.d;
+  var d=r.d; ESTADO=d;
   document.getElementById('chips').innerHTML='<span class="chip">👥 '+d.usuarios+' usuarios</span><span class="chip">🤖 '+d.sesiones.length+' conexiones</span><span class="chip">💰 ¥'+Number(d.dineroTotal||0).toLocaleString("es-CO")+'</span><span class="chip">⏱️ '+dur(d.encendido)+'</span><span class="chip">📈 '+(d.comandosHoy||0)+' cmds hoy · '+(d.personasHoy||0)+' pers.</span><span class="chip">📅 '+(d.comandosSemana||0)+' esta semana</span>';
   SES=d.sesiones;
   document.getElementById('sesiones').innerHTML=SES.map(function(s,i){
@@ -38,6 +62,7 @@ async function cargar(){
   document.getElementById('top').innerHTML=d.top.map(function(u,i){
     return '<div class="ses"><div class="'+(i===0?'top1':'')+'">'+(i+1)+'. '+u.nombre+'</div><div class="pts">¥'+Number(u.monedas).toLocaleString('es-CO')+'</div></div>';
   }).join('')||'<div class="d">Sin datos.</div>';
+  pintarSalud();
 }
 async function dinero(){
   var r=await api('/api/dinero','POST',{numero:document.getElementById('dNum').value,cantidad:document.getElementById('dCant').value});
@@ -89,7 +114,7 @@ function med(nombre,val,pct){ var alto=pct>=85?' alto':''; return '<div class="m
 async function cargarServidor(){
   var r=await api('/api/servidor'); var cont=document.getElementById('srv');
   if(!r.ok){ cont.innerHTML='<div class="d" style="color:var(--suave)">No disponible.</div>'; return; }
-  var d=r.d, html='';
+  var d=r.d, html=''; SRV=d;
   var ramUsa=d.ram.total-d.ram.libre, ramP=Math.round(ramUsa/d.ram.total*100);
   html+=med('🧠 RAM', gb(ramUsa)+' / '+gb(d.ram.total)+' GB', ramP);
   if(d.disco){ var dUsa=d.disco.total-d.disco.libre, dP=Math.round(dUsa/d.disco.total*100); html+=med('💾 Disco', gb(d.disco.libre)+' GB libres', dP); }
@@ -99,6 +124,7 @@ async function cargarServidor(){
     return '<div class="srvbot"><div style="min-width:0"><div>'+esc(b.nombre)+(b.conectado?'':' <span class="s">(off)</span>')+'</div><div class="s">📥 '+b.recibidos+' recibidos · ⚙️ '+b.comandos+' comandos</div></div><div class="s" style="text-align:right">📤 '+b.enviadosMin+'/min<br>'+b.enviadosHora+'/hora</div></div>';
   }).join('')+'</div>';
   cont.innerHTML=html;
+  pintarSalud();
 }
 // 🤖 Sub-bot: grupos y apagar/encender por grupo
 var SUBACT=null, GRUPOSSUB=[];
@@ -250,10 +276,15 @@ async function responder(){
   var txt=document.getElementById('chatTxt').value;
   if(!txt.trim()){return;}
   var r=await api('/api/responder','POST',{jid:chatActual,texto:txt});
-  if(r.ok){ document.getElementById('chatTxt').value=''; vista('mChat','✅ Enviado',true); setTimeout(function(){document.getElementById('mChat').className='msg';},1500); abrirChat(chatActual,chatNombre,true); }
+  if(r.ok){ var ct=document.getElementById('chatTxt'); ct.value=''; ct.style.height=''; vista('mChat','✅ Enviado',true); setTimeout(function(){document.getElementById('mChat').className='msg';},1500); abrirChat(chatActual,chatNombre,true); }
   else vista('mChat', r.d.error||'No se pudo', false);
 }
 document.getElementById('clave').addEventListener('keydown',function(e){if(e.key==='Enter')entrar();});
+// ✍️ Enter envía (Shift+Enter = salto de línea); la cajita crece sola
+(function(){ var ct=document.getElementById('chatTxt'); if(!ct)return;
+  ct.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); responder(); } });
+  ct.addEventListener('input',function(){ ct.style.height='auto'; ct.style.height=Math.min(130,ct.scrollHeight)+'px'; });
+})();
 if(T) mostrarApp();
 // 📥 Botón "Instalar app": aparece cuando el navegador deja instalar (HTTPS + no instalada aún)
 var promptInstalar=null;
