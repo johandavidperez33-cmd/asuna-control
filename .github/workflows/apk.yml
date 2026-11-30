@@ -92,7 +92,9 @@ jobs:
         env:
           BUBBLEWRAP_KEYSTORE_PASSWORD: asuna-control
           BUBBLEWRAP_KEY_PASSWORD: asuna-control
-        run: bubblewrap build --skipPwaValidation
+        # Bubblewrap pregunta "¿regenerar el proyecto? (Y/n)". Como en GitHub no hay
+        # nadie para contestar, le respondemos "sí" automáticamente con `yes`.
+        run: yes | bubblewrap build --skipPwaValidation
 
       - name: Buscar el APK armado
         id: apk
