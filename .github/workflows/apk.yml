@@ -32,7 +32,7 @@ jobs:
       - name: Preparar Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0 build-tools;36.1.0'
 
       - name: Instalar Bubblewrap
         run: npm install -g @bubblewrap/cli
@@ -111,13 +111,13 @@ jobs:
         env:
           BUBBLEWRAP_KEYSTORE_PASSWORD: asuna-control
           BUBBLEWRAP_KEY_PASSWORD: asuna-control
-        # Bubblewrap hace preguntas (regenerar, versionName, versionCode...). En GitHub no
-        # hay nadie para contestar, así que:
-        #  1) `update` regenera el proyecto Android desde twa-manifest.json (sin preguntar),
-        #  2) `build` lo arma. Les mandamos ENTER vacío (aceptar lo que ya trae) por si acaso.
+        # Forma 100% sin preguntas (confirmado en el código de Bubblewrap):
+        #  1) `update --skipVersionUpgrade` regenera el proyecto Android y escribe el checksum
+        #     SIN preguntar el versionName.
+        #  2) `build` ve el checksum al día → no pregunta nada; la firma la toma de las variables.
         run: |
-          yes '' | bubblewrap update --skipPwaValidation || true
-          yes '' | bubblewrap build --skipPwaValidation
+          bubblewrap update --manifest ./twa-manifest.json --skipVersionUpgrade --skipPwaValidation
+          bubblewrap build --manifest ./twa-manifest.json --skipPwaValidation
 
       - name: Buscar el APK armado
         id: apk
