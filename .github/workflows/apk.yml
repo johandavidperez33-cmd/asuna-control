@@ -58,10 +58,21 @@ jobs:
           printf '{ "jdkPath": "%s", "androidSdkPath": "%s" }\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
           cat ~/.bubblewrap/config.json
 
-      - name: Crear el sello de firma
+      - name: Guardar/recuperar la llave de firma (para que las actualizaciones se instalen encima)
+        uses: actions/cache@v4
+        with:
+          path: android.keystore
+          key: asuna-keystore-v1
+
+      - name: Crear la llave solo si todavía no existe
         run: |
-          keytool -genkeypair -v -keystore android.keystore -alias android -keyalg RSA -keysize 2048 \
-            -validity 10000 -storepass asuna-control -keypass asuna-control -dname "CN=Asuna Control, O=Asuna Bot, C=CO"
+          if [ ! -f android.keystore ]; then
+            keytool -genkeypair -v -keystore android.keystore -alias android -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass asuna-control -keypass asuna-control -dname "CN=Asuna Control, O=Asuna Bot, C=CO"
+            echo "🔑 Llave nueva creada (se guardará en la caché para las próximas veces)."
+          else
+            echo "🔑 Llave recuperada de la caché (misma firma: las actualizaciones se instalan encima)."
+          fi
 
       - name: Crear la receta (apunta a la app en GitHub Pages)
         run: |
