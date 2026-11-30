@@ -37,12 +37,20 @@ jobs:
       - name: Instalar Bubblewrap
         run: npm install -g @bubblewrap/cli
 
-      - name: Enlazar cmdline-tools/latest (Bubblewrap lo busca ahí)
+      - name: Acomodar el SDK como Bubblewrap lo espera
         run: |
-          CLT=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/ 2>/dev/null | grep -v '/latest/' | head -1)
-          echo "cmdline-tools encontrado en: $CLT"
+          # Bubblewrap SOLO acepta el SDK si existe <sdk>/tools o <sdk>/bin,
+          # y busca sdkmanager en <sdk>/tools/bin. El SDK de GitHub trae las
+          # herramientas en cmdline-tools/<version>, así que lo enlazamos ahí.
+          SDKM=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
+          echo "sdkmanager en: $SDKM"
+          CLT=$(dirname "$(dirname "$SDKM")")
+          echo "cmdline-tools en: $CLT"
           ln -sfn "$CLT" "$ANDROID_HOME/cmdline-tools/latest"
-          ls -la "$ANDROID_HOME/cmdline-tools/"
+          ln -sfn "$CLT" "$ANDROID_HOME/tools"
+          echo "Contenido de <sdk>/tools/bin:"
+          ls -la "$ANDROID_HOME/tools/bin" | head
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
 
       - name: Decirle a Bubblewrap dónde están Java y Android
         run: |
