@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Audiowide&family=Monoton&family=Chakra+Petch:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Audiowide&family=Monoton&family=Chakra+Petch:wght@500;600;700&display=swap"></noscript>
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <div class="bg"></div><div class="bgfade"></div><div class="scan"></div>
@@ -180,6 +180,18 @@
   </div>
 
   <div class="card ancho">
+    <h2>🌙 Apagar de noche</h2>
+    <div class="d" style="margin-bottom:8px">El bot "duerme" (no responde a los usuarios) en el horario que elijas. Tú (Owner) siempre lo puedes usar. Hora de Colombia.</div>
+    <div class="gitem"><div class="gn" style="font-size:13px">Activar apagado nocturno</div><div class="sw" id="swApagado" onclick="toggleApagado()"><b></b></div></div>
+    <div class="fila" style="margin-top:10px">
+      <div style="flex:1"><div class="d" style="font-size:11px;margin-bottom:2px">😴 Apagar a las</div><input id="apDesde" type="time" value="23:00"></div>
+      <div style="flex:1"><div class="d" style="font-size:11px;margin-bottom:2px">☀️ Prender a las</div><input id="apHasta" type="time" value="06:00"></div>
+    </div>
+    <button class="sec" onclick="guardarApagado()">💾 Guardar horario</button>
+    <div id="mApagado" class="msg"></div>
+  </div>
+
+  <div class="card ancho">
     <h2>⚙️ Bot</h2>
     <div class="fila">
       <button class="peligro" onclick="reiniciar()">🔁 Reiniciar bot</button>
@@ -205,6 +217,6 @@
     <div id="subGrupos"></div>
   </div>
 </div>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

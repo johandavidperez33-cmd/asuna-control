@@ -21,7 +21,7 @@ async function entrar(){
   if(r.ok && r.d.token){ T=r.d.token; localStorage.setItem('panel_token',T); mostrarApp(); }
   else vista('mLogin', r.d.error||'No se pudo entrar', false);
 }
-function mostrarApp(){ document.getElementById('login').classList.add('oculto'); document.getElementById('app').classList.remove('oculto'); cargar(); cargarChats(); cargarProgramados(); cargarOwners(); cargarSubcodigo(); cargarMaestra(); iniciarTimer();
+function mostrarApp(){ document.getElementById('login').classList.add('oculto'); document.getElementById('app').classList.remove('oculto'); cargar(); cargarChats(); cargarProgramados(); cargarOwners(); cargarSubcodigo(); cargarMaestra(); cargarApagado(); iniciarTimer();
   try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission(); }catch(e){} }
 function salir(){ T=''; localStorage.removeItem('panel_token'); document.getElementById('app').classList.add('oculto'); document.getElementById('login').classList.remove('oculto'); }
 var ESTADO=null, SRV=null;
@@ -220,6 +220,20 @@ async function cambiarPrincipal(){
       cod.innerHTML='<div class="d">Código (3 min) para el número NUEVO:</div><div style="font-family:Monoton,monospace;font-size:28px;color:var(--rojosoft);letter-spacing:3px;margin:8px 0;text-shadow:0 0 12px rgba(228,19,60,.5)">'+esc(r.d.codigo)+'</div><div class="d">En el WhatsApp del número nuevo: ⋮ → Dispositivos vinculados → Vincular con número de teléfono → escríbelo.</div>'; }
     vista('mCambiar','✅ Código generado. Vincula el número nuevo.',true); }
   else vista('mCambiar', r.d.error||'No se pudo', false);
+}
+// 🌙 Apagado nocturno
+var APAGADO={activo:false,desde:'23:00',hasta:'06:00'};
+async function cargarApagado(){ var r=await api('/api/apagado'); if(!r.ok)return; APAGADO={activo:!!r.d.activo,desde:r.d.desde||'23:00',hasta:r.d.hasta||'06:00'};
+  var sw=document.getElementById('swApagado'); if(sw)sw.classList.toggle('on',APAGADO.activo);
+  var d=document.getElementById('apDesde'); if(d)d.value=APAGADO.desde; var h=document.getElementById('apHasta'); if(h)h.value=APAGADO.hasta; }
+function toggleApagado(){ APAGADO.activo=!APAGADO.activo; var sw=document.getElementById('swApagado'); if(sw)sw.classList.toggle('on',APAGADO.activo); guardarApagado(); }
+async function guardarApagado(){
+  var desde=(document.getElementById('apDesde')||{}).value||'23:00', hasta=(document.getElementById('apHasta')||{}).value||'06:00';
+  var r=await api('/api/apagado','POST',{activo:APAGADO.activo,desde:desde,hasta:hasta});
+  if(r.ok){ APAGADO={activo:!!r.d.activo,desde:r.d.desde,hasta:r.d.hasta};
+    vista('mApagado', APAGADO.activo?('🌙 Activado: duerme de '+APAGADO.desde+' a '+APAGADO.hasta):'☀️ Apagado nocturno desactivado', true);
+    var sw=document.getElementById('swApagado'); if(sw)sw.classList.toggle('on',APAGADO.activo); }
+  else vista('mApagado', r.d.error||'No se pudo', false);
 }
 // 📅 Anuncios programados
 var PROG=[];
