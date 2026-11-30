@@ -198,20 +198,25 @@ async function generarCodigo(){
 var SUBCOD=false;
 async function cargarSubcodigo(){ var r=await api('/api/subcodigo'); if(!r.ok)return; SUBCOD=!!r.d.activo; var sw=document.getElementById('swSubcod'); if(sw)sw.classList.toggle('on',SUBCOD); }
 async function toggleSubcodigo(){ var nuevo=!SUBCOD; var r=await api('/api/subcodigo','POST',{activar:nuevo}); if(r.ok){ SUBCOD=!!r.d.activo; var sw=document.getElementById('swSubcod'); if(sw)sw.classList.toggle('on',SUBCOD); } else { vista('mVinc', r.d.error||'No se pudo', false); } }
-// 🔴 Clave maestra + cambiar número principal
-var MAESTRA_SET=false;
+// 🔴 Clave maestra + cambiar número principal (sección bloqueada)
+var MAESTRA_SET=false, CP_MAESTRA='';
 async function cargarMaestra(){ var r=await api('/api/maestra'); if(!r.ok)return; MAESTRA_SET=!!r.d.configurada;
-  var act=document.getElementById('maestraActual'); if(act)act.classList.toggle('oculto',!MAESTRA_SET);
-  var h=document.getElementById('maestraHint'); if(h)h.textContent=MAESTRA_SET?'Ya tienes clave maestra. Para cambiarla: pon la actual y la nueva.':'Aún no tienes clave maestra. Ponla aquí (solo tú la sabrás):'; }
-async function guardarMaestra(){
-  var nueva=(document.getElementById('maestraNueva')||{}).value||'', actual=(document.getElementById('maestraActual')||{}).value||'';
-  var r=await api('/api/maestra','POST',{nueva:nueva,actual:actual});
-  if(r.ok){ vista('mCambiar','✅ Clave maestra guardada',true); document.getElementById('maestraNueva').value=''; var a=document.getElementById('maestraActual'); if(a)a.value=''; cargarMaestra(); }
-  else vista('mCambiar', r.d.error||'No se pudo', false);
-}
+  bloquearCambio();
+  var h=document.getElementById('cpLockHint'); if(h)h.textContent=MAESTRA_SET?'Escribe tu clave maestra para entrar.':'Aún no tienes clave maestra. Escribe la que quieras (mín. 4): quedará guardada y solo tú la sabrás.'; }
+function bloquearCambio(){ CP_MAESTRA='';
+  var l=document.getElementById('cpLock'), o=document.getElementById('cpOpen'); if(l)l.classList.remove('oculto'); if(o)o.classList.add('oculto');
+  var c=document.getElementById('cpClaveEntrar'); if(c)c.value=''; vista('mCpLock','',true); }
+async function desbloquearCambio(){
+  var clave=(document.getElementById('cpClaveEntrar')||{}).value||'';
+  if(clave.length<4){ vista('mCpLock','La clave maestra debe tener al menos 4 caracteres.',false); return; }
+  if(!MAESTRA_SET){ var g=await api('/api/maestra','POST',{nueva:clave}); if(!g.ok){ vista('mCpLock', g.d.error||'No se pudo guardar la clave', false); return; } MAESTRA_SET=true; }
+  else { var v=await api('/api/maestra/verificar','POST',{maestra:clave}); if(!v.ok||!v.d.ok){ vista('mCpLock','Clave maestra incorrecta.',false); return; } }
+  CP_MAESTRA=clave;
+  var l=document.getElementById('cpLock'), o=document.getElementById('cpOpen'); if(l)l.classList.add('oculto'); if(o)o.classList.remove('oculto'); }
 async function cambiarPrincipal(){
-  var num=String((document.getElementById('cpNum')||{}).value||'').replace(/[^0-9]/g,''), maestra=(document.getElementById('cpMaestra')||{}).value||'';
+  var num=String((document.getElementById('cpNum')||{}).value||'').replace(/[^0-9]/g,''), maestra=CP_MAESTRA;
   var cod=document.getElementById('cpCodigo'); if(cod)cod.style.display='none';
+  if(!maestra){ vista('mCambiar','Sesión bloqueada: vuelve a entrar con tu clave.',false); bloquearCambio(); return; }
   if(num.length<10){ vista('mCambiar','Escribe el número NUEVO con código de país.',false); return; }
   if(!confirm('⚠️ Esto DESVINCULA el número principal actual y vincula el NUEVO. Úsalo solo si estás seguro. ¿Continuar?')) return;
   vista('mCambiar','⏳ Cambiando… genera el código (puede tardar ~20s). Ten listo el WhatsApp del número nuevo.',true);
