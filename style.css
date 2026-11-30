@@ -36,7 +36,7 @@ button:active{transform:translateY(1px)}
 .msg{padding:10px 12px;border-radius:10px;margin:8px 0;font-size:14px;display:none}
 .msg.ok{display:block;background:#0f2a1c;color:var(--verde);border:1px solid #1d5}
 .msg.err{display:block;background:#2a0f14;color:#ff9aa5;border:1px solid #913}
-.oculto{display:none}
+.oculto{display:none!important}
 #btnInstalar{background:linear-gradient(90deg,#4dd8ff,#5dffa8);color:#061018;margin:0 0 14px;font-weight:800}
 #btnApk{display:block;text-align:center;text-decoration:none;background:linear-gradient(90deg,#ffcf5d,#ff9a5a);color:#1a1200;border-radius:12px;padding:13px;font-weight:800;margin:0 0 14px}
 .updban{display:flex;align-items:center;gap:11px;background:linear-gradient(90deg,#113a2e,#12866e);border:1px solid #12866e;color:#eaf6f1;border-radius:12px;padding:11px 14px;margin:0 0 14px;font-size:14px}
