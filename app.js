@@ -182,6 +182,17 @@ async function cargarOwners(){
   }).join('')):'<div class="d" style="color:var(--suave)">Solo el owner principal. Agrega uno arriba.</div>';
 }
 // 🔑 Código de vinculación (recuperar si banean el número)
+async function vincularPrincipal(){
+  var cod=document.getElementById('pCodigo'); if(cod)cod.style.display='none';
+  if(!confirm('Esto genera un código NUEVO para vincular a Asuna (el número principal). ¿Continuar?')) return;
+  vista('mPrinc','⏳ Generando el código de Asuna… (puede tardar ~20s). Ten listo el WhatsApp del número principal.',true);
+  var r=await api('/api/codigoprincipal','POST',{});
+  if(r.ok && r.d.codigo){
+    if(cod){ cod.style.display='block';
+      cod.innerHTML='<div class="d">Código (válido 3 minutos) para el número PRINCIPAL:</div><div style="font-family:Monoton,monospace;font-size:30px;color:var(--rojosoft);letter-spacing:3px;margin:8px 0;text-shadow:0 0 12px rgba(228,19,60,.5)">'+esc(r.d.codigo)+'</div><div class="d">En el WhatsApp de Asuna: ⋮ → Dispositivos vinculados → Vincular con número de teléfono → escríbelo.</div>'; }
+    vista('mPrinc','✅ Código generado. Vincula a Asuna.',true);
+  } else vista('mPrinc', r.d.error||'No se pudo generar el código', false);
+}
 async function generarCodigo(){
   var num=String((document.getElementById('vNum')||{}).value||'').replace(/[^0-9]/g,'');
   var cod=document.getElementById('vCodigo'); if(cod)cod.style.display='none';
