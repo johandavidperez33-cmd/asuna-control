@@ -56,7 +56,8 @@ async function cargar(){
   SES=d.sesiones;
   document.getElementById('sesiones').innerHTML=SES.map(function(s,i){
     var click=s.id?(' style="cursor:pointer" onclick="abrirSub('+i+')"'):'';
-    return '<div class="ses"'+click+'><div style="min-width:0"><div class="n"><span class="dot '+(s.conectado?'on':'off')+'"></span>'+esc(s.nombre)+(s.id?' ›':'')+'</div><div class="d">'+esc(s.app)+' · '+esc(s.numero)+'</div></div><div style="text-align:right"><div class="d">📤 '+s.minuto+'/min · '+s.hora+'/h'+(s.pausaSeg?' · ⏸️'+s.pausaSeg+'s':'')+'</div>'+(s.id?'<button class="mini" onclick="event.stopPropagation();desconectar('+i+')">🔌 Desconectar</button>':'')+'</div></div>';
+    var nom=esc(s.nombre)+(s.nombreWA?' <span style="color:var(--suave);font-weight:400">· '+esc(s.nombreWA)+'</span>':'');
+    return '<div class="ses"'+click+'><div style="min-width:0"><div class="n"><span class="dot '+(s.conectado?'on':'off')+'"></span>'+nom+(s.id?' ›':'')+'</div><div class="d">'+esc(s.app)+' · '+esc(s.numero)+'</div></div><div style="text-align:right"><div class="d">📤 '+s.minuto+'/min · '+s.hora+'/h'+(s.pausaSeg?' · ⏸️'+s.pausaSeg+'s':'')+'</div>'+(s.id?'<button class="mini" onclick="event.stopPropagation();desconectar('+i+')">🔌 Desconectar</button>':'')+'</div></div>';
   }).join('')||'<div class="d">Sin conexiones.</div>';
   cargarServidor();
   document.getElementById('top').innerHTML=d.top.map(function(u,i){
