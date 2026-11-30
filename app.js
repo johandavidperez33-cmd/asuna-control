@@ -249,15 +249,21 @@ async function cargarFotos(){
   for(var j in r.d.fotos){ FOTOS[j]=r.d.fotos[j]; cambio=true; }
   if(cambio) pintarChats();
 }
+var verArchivados=false;
+function toggleArchivados(){ verArchivados=!verArchivados; pintarChats(); }
+function itemChat(c,i){ return '<div class="chatit" onclick="abrirChatIdx('+i+')">'+avatar(c)+'<div class="ci"><div class="cn">'+esc(c.nombre)+'</div><div class="cu">'+esc(c.ultimo)+'</div></div><div class="cmeta"><div class="ch">'+fecha(c.ultimoTs)+'</div></div></div>'; }
 function pintarChats(){
   var q=((document.getElementById('chatBuscar')||{}).value||'').toLowerCase().trim();
   var cont=document.getElementById('chatLista');
   if(!CHATS.length){ cont.innerHTML='<div class="d" style="color:var(--suave);font-size:13px">Aún no llegan mensajes. En cuanto alguien le escriba al bot, aparecen aquí.</div>'; return; }
-  var html='';
+  var activos='', archivados='', nArch=0;
   for(var i=0;i<CHATS.length;i++){ var c=CHATS[i];
     if(q && (String(c.nombre)+' '+(c.numero||'')).toLowerCase().indexOf(q)<0) continue;
-    html+='<div class="chatit" onclick="abrirChatIdx('+i+')">'+avatar(c)+'<div class="ci"><div class="cn">'+esc(c.nombre)+'</div><div class="cu">'+esc(c.ultimo)+'</div></div><div class="cmeta"><div class="ch">'+fecha(c.ultimoTs)+'</div></div></div>';
+    if(c.archivado){ nArch++; archivados+=itemChat(c,i); } else { activos+=itemChat(c,i); }
   }
+  var html=activos;
+  if(nArch){ var abierto=verArchivados||!!q;
+    html+='<div class="archhdr" onclick="toggleArchivados()">📂 Archivados ('+nArch+') <span>'+(abierto?'▲':'▼')+'</span></div>'+(abierto?archivados:''); }
   cont.innerHTML=html||'<div class="d" style="color:var(--suave)">Sin resultados.</div>';
 }
 function abrirChatIdx(i){ var c=CHATS[i]; if(c) abrirChat(c.jid,c.nombre); }
