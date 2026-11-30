@@ -1,112 +1,133 @@
-:root{--fondo:#080b16;--panel:#111628;--panel2:#161b30;--rosa:#ff4d7d;--cian:#4dd8ff;--oro:#ffcf5d;--texto:#eef1fb;--suave:#99a2c4;--verde:#5dffa8;--borde:#283153}
+/* 🔴 ASUNA CONTROL — tema HUD rojo carmesí con foto de fondo */
+:root{
+  --fondo:#0a0405;--rojo:#e4133c;--rojosoft:#ff8a9c;
+  --panel:rgba(16,5,7,.42);--panel2:rgba(10,3,5,.5);
+  --texto:#ffe7eb;--suave:#d79aa6;
+  --cian:#ff6a82;--rosa:#e4133c;--oro:#ffcf5d;--verde:#5dffa8;
+  --borde:rgba(228,19,60,.42);
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--texto);min-height:100vh;-webkit-font-smoothing:antialiased;letter-spacing:-.01em;
-  background:
-    radial-gradient(760px 420px at 12% -6%,rgba(77,216,255,.16),transparent),
-    radial-gradient(820px 460px at 100% 4%,rgba(255,90,134,.20),transparent),
-    radial-gradient(900px 600px at 50% 112%,rgba(176,20,70,.22),transparent),
-    var(--fondo);
-  background-attachment:fixed}
-/* 🌹 Rosas de fondo (dibujo original, muy sutiles) */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.10;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='none' stroke='%23ff5a86' stroke-width='2'%3E%3Cg transform='translate(70 80)'%3E%3Ccircle r='26'/%3E%3Ccircle r='17'/%3E%3Ccircle r='9'/%3E%3C/g%3E%3Cg transform='translate(220 210)'%3E%3Ccircle r='34'/%3E%3Ccircle r='22'/%3E%3Ccircle r='11'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-  background-size:300px 300px}
-.wrap{max-width:860px;margin:0 auto;padding:18px 14px 28px;position:relative}
-h1{font-family:'Space Grotesk','Inter',sans-serif;font-size:24px;font-weight:700;margin:4px 0 2px;letter-spacing:-.02em;background:linear-gradient(90deg,#fff,#bcd7ff 55%,#ff9ab5);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.sub{color:var(--suave);font-size:13px;margin-bottom:18px}
-/* Se acomoda solo: 2 columnas en celular, 3+ en pantallas anchas. Sin tener que hacer zoom. */
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:11px}
-.card{background:linear-gradient(160deg,rgba(255,255,255,.04),rgba(255,255,255,.015)),linear-gradient(160deg,var(--panel),var(--panel2));border:1px solid var(--borde);border-radius:18px;padding:15px;box-shadow:0 8px 24px rgba(0,0,0,.4);backdrop-filter:blur(6px)}
+body{margin:0;font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--texto);min-height:100vh;background:var(--fondo);-webkit-font-smoothing:antialiased}
+/* 🖼️ Fondo con la foto (fijo, centrado, se ve por detrás de todo) */
+.bg{position:fixed;inset:0;z-index:-3;background:url('fondo.jpg') no-repeat center center;background-size:cover;filter:brightness(1.26) saturate(1.1)}
+.bgfade{position:fixed;inset:0;z-index:-2;background:linear-gradient(180deg,rgba(10,4,5,.12),rgba(10,4,5,.32) 55%,rgba(10,4,5,.82) 100%)}
+.scan{position:fixed;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(228,19,60,.03) 0 2px,transparent 2px 6px)}
+.wrap{max-width:860px;margin:0 auto;padding:16px 14px 30px;position:relative;z-index:1}
+/* 👑 Letrero neón */
+.sign{text-align:center;margin:8px 0 18px}
+.crown{font-size:30px;filter:drop-shadow(0 0 10px var(--rojo))}
+.neon{font-family:Monoton;font-size:33px;line-height:1;color:#ffdfe4;letter-spacing:1px;margin-top:2px;text-shadow:0 0 6px #fff,0 0 12px var(--rojo),0 0 22px var(--rojo),0 0 40px var(--rojo),0 0 70px #b8001f}
+.neon small{display:block;font-family:'Chakra Petch';font-size:10px;letter-spacing:5px;color:var(--rojosoft);text-shadow:0 0 8px var(--rojo);margin-top:9px}
+h1{font-family:Audiowide;font-size:21px;color:#fff;letter-spacing:1px;margin:4px 0}
+.sub{color:var(--suave);font-size:12px;margin-bottom:16px}
+/* Rejilla de tarjetas */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.card{position:relative;background:var(--panel);border:1px solid var(--borde);border-radius:6px;padding:15px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);box-shadow:0 6px 22px rgba(0,0,0,.42)}
+.card::before{content:"";position:absolute;top:-1px;left:-1px;width:17px;height:17px;border-top:2px solid var(--rojo);border-left:2px solid var(--rojo);border-top-left-radius:6px}
+.card::after{content:"";position:absolute;bottom:-1px;right:-1px;width:17px;height:17px;border-bottom:2px solid var(--rojo);border-right:2px solid var(--rojo);border-bottom-right-radius:6px}
 .card.ancho{grid-column:1 / -1}
-.card h2{font-family:'Space Grotesk','Inter',sans-serif;font-size:13px;margin:0 0 12px;color:var(--cian);letter-spacing:.5px;text-transform:uppercase;font-weight:600}
-input,textarea{width:100%;background:#0c0714;border:1px solid var(--borde);color:var(--texto);border-radius:11px;padding:12px 14px;font-size:15px;margin:6px 0;outline:none}
-input:focus,textarea:focus{border-color:var(--rosa)}
+.card h2{font-family:'Chakra Petch';font-size:12px;margin:0 0 12px;color:var(--rojo);letter-spacing:3px;text-transform:uppercase;font-weight:700;text-shadow:0 0 10px rgba(228,19,60,.5)}
+/* Login futurista */
+.login{text-align:center;max-width:380px;margin:4px auto 0}
+.loginfoto{width:118px;height:118px;border-radius:50%;margin:6px auto 14px;background:url('fondo.jpg') no-repeat center 20%;background-size:175%;border:2px solid var(--rojo);box-shadow:0 0 24px rgba(228,19,60,.55),inset 0 0 18px rgba(0,0,0,.5);filter:brightness(1.12)}
+.login h2{text-shadow:0 0 10px rgba(228,19,60,.5)}
+.login input{text-align:center}
+/* Campos */
+input,textarea{width:100%;background:rgba(8,2,4,.6);border:1px solid var(--borde);color:var(--texto);border-radius:7px;padding:12px 14px;font-size:15px;margin:6px 0;outline:none;font-family:'Inter'}
+input::placeholder,textarea::placeholder{color:#9a6a74}
+input:focus,textarea:focus{border-color:var(--rojo);box-shadow:0 0 12px rgba(228,19,60,.35)}
 textarea{min-height:76px;resize:vertical}
-button{background:linear-gradient(90deg,var(--rosa),#ff8fb1);color:#fff;border:0;border-radius:11px;padding:12px 16px;font-size:15px;font-weight:700;cursor:pointer;width:100%;margin-top:6px}
-button.sec{background:#241430;color:var(--texto);border:1px solid var(--borde)}
-button.peligro{background:linear-gradient(90deg,#ff5a5a,#ff9a5a)}
+/* Botones de lujo */
+button{font-family:'Chakra Petch';background:linear-gradient(135deg,#e4133c,#8a0a22);color:#fff;border:0;border-radius:7px;padding:12px 16px;font-size:14px;font-weight:700;cursor:pointer;width:100%;margin-top:7px;letter-spacing:.6px;box-shadow:0 6px 18px rgba(228,19,60,.4),inset 0 1px 0 rgba(255,255,255,.18)}
+button.sec{background:rgba(228,19,60,.08);color:var(--texto);border:1px solid var(--borde);box-shadow:none}
+button.peligro{background:linear-gradient(135deg,#ff3b3b,#8a1414)}
 button:active{transform:translateY(1px)}
 .fila{display:flex;gap:10px}.fila>*{flex:1}
-.ses{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--borde);border-radius:11px;margin-bottom:8px;background:#0e0816}
-.ses .n{font-weight:700}.ses .d{font-size:12px;color:var(--suave)}
+.ses{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--borde);border-radius:7px;margin-bottom:8px;background:rgba(228,19,60,.06)}
+.ses .n{font-weight:700;font-family:'Chakra Petch'}.ses .d{font-size:12px;color:var(--suave)}
 .pts{color:var(--verde);font-weight:700}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
-.on{background:var(--verde)}.off{background:#ff5a5a}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.on{background:var(--verde);box-shadow:0 0 10px var(--verde)}.off{background:#ff5a5a;box-shadow:0 0 10px #ff5a5a}
 .top1{color:var(--oro);font-weight:700}
-.msg{padding:10px 12px;border-radius:10px;margin:8px 0;font-size:14px;display:none}
-.msg.ok{display:block;background:#0f2a1c;color:var(--verde);border:1px solid #1d5}
-.msg.err{display:block;background:#2a0f14;color:#ff9aa5;border:1px solid #913}
+.msg{padding:10px 12px;border-radius:7px;margin:8px 0;font-size:14px;display:none;font-family:'Chakra Petch'}
+.msg.ok{display:block;background:rgba(93,255,168,.1);color:var(--verde);border:1px solid rgba(93,255,168,.4)}
+.msg.err{display:block;background:rgba(255,90,90,.12);color:#ff9aa5;border:1px solid #913}
 .oculto{display:none!important}
-#btnInstalar{background:linear-gradient(90deg,#4dd8ff,#5dffa8);color:#061018;margin:0 0 14px;font-weight:800}
-#btnApk{display:block;text-align:center;text-decoration:none;background:linear-gradient(90deg,#ffcf5d,#ff9a5a);color:#1a1200;border-radius:12px;padding:13px;font-weight:800;margin:0 0 14px}
-.updban{display:flex;align-items:center;gap:11px;background:linear-gradient(90deg,#113a2e,#12866e);border:1px solid #12866e;color:#eaf6f1;border-radius:12px;padding:11px 14px;margin:0 0 14px;font-size:14px}
-.updban button{width:auto;flex:0 0 auto;padding:8px 16px;margin:0;background:#fff;color:#0b5e4e;border-radius:9px;font-size:13px;font-weight:800}
+.d{color:var(--suave);font-size:13px}
+#btnInstalar{background:linear-gradient(135deg,#ff6a82,#8a0a22);margin:0 0 14px;font-weight:800}
+#btnApk{display:block;text-align:center;text-decoration:none;font-family:'Chakra Petch';background:linear-gradient(135deg,#e4133c,#8a0a22);color:#fff;border-radius:8px;padding:13px;font-weight:800;margin:0 0 14px;box-shadow:0 6px 18px rgba(228,19,60,.4);letter-spacing:.5px}
+.updban{display:flex;align-items:center;gap:11px;background:linear-gradient(90deg,#3a0712,#8a0a22);border:1px solid var(--rojo);color:#ffe7eb;border-radius:8px;padding:11px 14px;margin:0 0 14px;font-size:14px}
+.updban button{width:auto;flex:0 0 auto;padding:8px 16px;margin:0;background:#fff;color:#8a0a22;border-radius:7px;font-size:13px;font-weight:800;box-shadow:none}
 .updban .x{margin-left:2px;cursor:pointer;opacity:.85;font-size:16px;padding:2px 4px}
-.mini{width:auto;padding:5px 11px;font-size:12px;margin-top:6px;background:#3a1420;border:1px solid #913;color:#ff9aa5;font-weight:600}
-.chip{display:inline-block;background:#241430;border:1px solid var(--borde);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--suave);margin:2px}
+.mini{width:auto;padding:5px 11px;font-size:12px;margin-top:6px;background:rgba(255,90,90,.14);border:1px solid #913;color:#ff9aa5;font-weight:600;border-radius:6px}
+.chip{display:inline-block;background:rgba(228,19,60,.12);border:1px solid var(--borde);border-radius:4px;padding:5px 12px;font-size:12px;color:var(--rojosoft);margin:2px;font-family:'Chakra Petch'}
 .pie{color:var(--suave);font-size:11px;text-align:center;margin:18px 0 6px}
-.chatit{display:flex;align-items:center;gap:11px;padding:9px 11px;border:1px solid var(--borde);border-radius:12px;margin-bottom:7px;background:#0e0816;cursor:pointer}
-.chatit:active{background:#160a1e}
-.ava{position:relative;overflow:hidden;width:42px;height:42px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#07101a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+/* Lista de chats */
+.chatit{display:flex;align-items:center;gap:11px;padding:9px 11px;border:1px solid var(--borde);border-radius:8px;margin-bottom:7px;background:rgba(228,19,60,.05);cursor:pointer}
+.chatit:active{background:rgba(228,19,60,.12)}
+.ava{position:relative;overflow:hidden;width:42px;height:42px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#1a0206;box-shadow:inset 0 0 0 1px rgba(228,19,60,.4)}
 .ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ava.big{width:50px;height:50px;font-size:19px}
 .ci{min-width:0;flex:1}
-.ci .cn{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci .cn{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'Chakra Petch'}
 .ci .cu{font-size:12px;color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cmeta{flex-shrink:0;text-align:right;min-width:42px}
 .cmeta .ch{font-size:10px;color:var(--suave)}
-/* 💬 Chat estilo WhatsApp */
-#chatMsgs{height:58vh;min-height:300px;max-height:60vh;overflow-y:auto;background:#0b141a;border:1px solid var(--borde);border-radius:14px;padding:12px 10px;display:flex;flex-direction:column;gap:3px;margin:6px 0}
-.burbuja{position:relative;max-width:82%;padding:6px 10px 5px;border-radius:9px;font-size:14px;line-height:1.35;word-wrap:break-word;box-shadow:0 1px 1px rgba(0,0,0,.28);margin-top:4px}
-.burbuja .q{display:block;font-size:11px;color:#8ad4ff;font-weight:700;margin-bottom:2px}
-.burbuja .h{float:right;font-size:10px;color:rgba(233,237,245,.55);margin:6px -2px -2px 10px}
-.mia{align-self:flex-end;background:#0b5e4e;color:#eaf6f1;border-top-right-radius:3px}
-.suya{align-self:flex-start;background:#222c38;color:var(--texto);border-top-left-radius:3px}
-.mia::after{content:"";position:absolute;right:-7px;top:0;border:7px solid transparent;border-top-color:#0b5e4e;border-right-width:0}
-.suya::after{content:"";position:absolute;left:-7px;top:0;border:7px solid transparent;border-top-color:#222c38;border-left-width:0}
+/* 💬 Chat tipo WhatsApp (en rojo) */
+#chatMsgs{height:58vh;min-height:300px;max-height:60vh;overflow-y:auto;background:rgba(10,3,5,.55);border:1px solid var(--borde);border-radius:10px;padding:12px 10px;display:flex;flex-direction:column;gap:3px;margin:6px 0}
+.burbuja{position:relative;max-width:82%;padding:6px 10px 5px;border-radius:9px;font-size:14px;line-height:1.35;word-wrap:break-word;box-shadow:0 1px 1px rgba(0,0,0,.3);margin-top:4px}
+.burbuja .q{display:block;font-size:11px;color:var(--rojosoft);font-weight:700;margin-bottom:2px}
+.burbuja .h{float:right;font-size:10px;color:rgba(255,231,235,.55);margin:6px -2px -2px 10px}
+.mia{align-self:flex-end;background:linear-gradient(135deg,#7a0a22,#4a0614);color:#ffe7eb;border-top-right-radius:3px;border:1px solid rgba(228,19,60,.4)}
+.suya{align-self:flex-start;background:rgba(32,20,24,.75);color:var(--texto);border-top-left-radius:3px;border:1px solid rgba(255,255,255,.07)}
+.mia::after{content:"";position:absolute;right:-6px;top:0;border:7px solid transparent;border-top-color:#7a0a22;border-right-width:0}
+.suya::after{content:"";position:absolute;left:-6px;top:0;border:7px solid transparent;border-top-color:rgba(32,20,24,.75);border-left-width:0}
 .burbuja .h .tick{color:#53bdeb;font-size:11px;margin-left:3px;letter-spacing:-2px}
 .fsep{align-self:center;margin:8px 0 4px}
-.fsep span{background:#1d2a33;color:#cdd6de;font-size:11px;padding:4px 13px;border-radius:12px;box-shadow:0 1px 1px rgba(0,0,0,.2)}
-/* ✍️ Barra de escribir */
+.fsep span{background:rgba(228,19,60,.15);border:1px solid var(--borde);color:var(--rojosoft);font-size:11px;padding:4px 13px;border-radius:12px}
+/* Barra de escribir */
 .composer{display:flex;align-items:flex-end;gap:8px;margin:8px 0 2px}
 .composer textarea{flex:1;margin:0;min-height:46px;max-height:130px;border-radius:23px;padding:12px 17px;resize:none}
-.enviar{flex:0 0 46px;width:46px;height:46px;border-radius:50%;padding:0;margin:0;font-size:19px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0b5e4e,#12866e)}
-.composer .cbtn{flex:0 0 42px;width:42px;height:42px;border-radius:50%;padding:0;margin:0;font-size:20px;background:#241430;border:1px solid var(--borde);display:flex;align-items:center;justify-content:center}
-.emojipanel{display:flex;flex-wrap:wrap;gap:1px;max-height:168px;overflow-y:auto;background:#0c0714;border:1px solid var(--borde);border-radius:12px;padding:6px;margin:0 0 7px}
-.emojipanel button{width:auto;flex:0 0 auto;background:none;border:0;font-size:23px;padding:5px 6px;margin:0;line-height:1;cursor:pointer}
-.grabando{display:flex;align-items:center;gap:9px;background:#2a0f14;border:1px solid #913;border-radius:12px;padding:9px 12px;margin:0 0 7px;font-size:13px;color:#ff9aa5;font-weight:700}
-.grabando .recdot{width:11px;height:11px;border-radius:50%;background:#ff5a5a;animation:pulso 1s infinite}
+.enviar{flex:0 0 46px;width:46px;height:46px;border-radius:50%;padding:0;margin:0;font-size:19px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#e4133c,#8a0a22)}
+.composer .cbtn{flex:0 0 42px;width:42px;height:42px;border-radius:50%;padding:0;margin:0;font-size:20px;background:rgba(228,19,60,.12);border:1px solid var(--borde);display:flex;align-items:center;justify-content:center;color:#fff}
+.emojipanel{display:flex;flex-wrap:wrap;gap:1px;max-height:168px;overflow-y:auto;background:rgba(10,3,5,.7);border:1px solid var(--borde);border-radius:12px;padding:6px;margin:0 0 7px}
+.emojipanel button{width:auto;flex:0 0 auto;background:none;border:0;font-size:23px;padding:5px 6px;margin:0;line-height:1;cursor:pointer;box-shadow:none}
+.grabando{display:flex;align-items:center;gap:9px;background:rgba(255,90,90,.12);border:1px solid #913;border-radius:12px;padding:9px 12px;margin:0 0 7px;font-size:13px;color:#ff9aa5;font-weight:700}
+.grabando .recdot{width:11px;height:11px;border-radius:50%;background:#ff3b3b;animation:pulso 1s infinite;box-shadow:0 0 10px #ff3b3b}
 .grabando .mini{margin:0;width:auto}
-.grabando .mini.env{background:linear-gradient(135deg,#0b5e4e,#12866e);border-color:#12866e;color:#eaf6f1}
+.grabando .mini.env{background:linear-gradient(135deg,#e4133c,#8a0a22);border-color:var(--rojo);color:#fff}
 @keyframes pulso{0%,100%{opacity:1}50%{opacity:.25}}
-/* ❤️ Salud del bot */
-.salban{padding:10px 12px;border-radius:12px;font-weight:700;font-size:13px;margin-bottom:11px;text-align:center}
-.salban.ok{background:#0f2a1c;color:var(--verde);border:1px solid #1d5}
-.salban.warn{background:#2a230f;color:var(--oro);border:1px solid #a80}
-.salban.bad{background:#2a0f14;color:#ff9aa5;border:1px solid #913}
-.salrow{display:flex;align-items:center;gap:11px;padding:9px 11px;border:1px solid var(--borde);border-radius:11px;margin-bottom:7px;background:#0e0816}
+/* ❤ Salud */
+.salban{padding:10px 12px;border-radius:7px;font-weight:700;font-size:13px;margin-bottom:11px;text-align:center;font-family:'Chakra Petch'}
+.salban.ok{background:rgba(93,255,168,.1);color:var(--verde);border:1px solid rgba(93,255,168,.4)}
+.salban.warn{background:rgba(255,207,93,.1);color:var(--oro);border:1px solid rgba(255,207,93,.45)}
+.salban.bad{background:rgba(255,90,90,.12);color:#ff9aa5;border:1px solid #913}
+.salrow{display:flex;align-items:center;gap:11px;padding:9px 11px;border:1px solid var(--borde);border-radius:7px;margin-bottom:7px;background:rgba(228,19,60,.05)}
 .salrow .pill{flex:0 0 auto;font-size:15px}
 .salrow .sl{min-width:0;flex:1}
-.salrow .slt{font-weight:600;font-size:13px}
+.salrow .slt{font-weight:600;font-size:13px;font-family:'Chakra Petch'}
 .salrow .sld{font-size:11px;color:var(--suave);margin-top:1px}
-/* 🖥️ Servidor */
+/* 🖥 Servidor */
 .med{margin-bottom:10px}
 .med .lab{display:flex;justify-content:space-between;font-size:12px;color:var(--suave);margin-bottom:4px}
-.barra{height:9px;border-radius:6px;background:#0c0714;border:1px solid var(--borde);overflow:hidden}
-.barra i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--cian),var(--rosa))}
+.barra{height:9px;border-radius:5px;background:rgba(10,3,5,.6);border:1px solid var(--borde);overflow:hidden}
+.barra i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#ff6a82,#e4133c);box-shadow:0 0 8px var(--rojo)}
 .barra i.alto{background:linear-gradient(90deg,#ffcf5d,#ff5a5a)}
-.srvbot{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid var(--borde);border-radius:10px;margin-bottom:6px;background:#0e0816;font-size:13px}
+.srvbot{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid var(--borde);border-radius:7px;margin-bottom:6px;background:rgba(228,19,60,.05);font-size:13px}
 .srvbot .s{font-size:11px;color:var(--suave)}
-/* 🪟 Ventana (sub-bot) */
-.modal{position:fixed;inset:0;background:rgba(4,6,14,.72);backdrop-filter:blur(3px);display:none;align-items:flex-end;justify-content:center;z-index:50}
+/* 🪟 Modal sub-bot */
+.modal{position:fixed;inset:0;background:rgba(5,2,3,.78);backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center;z-index:50}
 .modal.on{display:flex}
-.modal .box{background:linear-gradient(160deg,var(--panel),var(--panel2));border:1px solid var(--borde);border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:84vh;overflow-y:auto;padding:18px 16px 24px}
-.modal h3{font-family:'Space Grotesk','Inter',sans-serif;margin:2px 0 12px;font-size:17px}
-.gitem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--borde);border-radius:11px;margin-bottom:7px;background:#0e0816}
-.gitem .gn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modal .box{position:relative;background:linear-gradient(160deg,rgba(24,8,11,.96),rgba(14,5,7,.96));border:1px solid var(--rojo);border-radius:14px 14px 0 0;width:100%;max-width:560px;max-height:84vh;overflow-y:auto;padding:18px 16px 24px;box-shadow:0 -8px 40px rgba(228,19,60,.25)}
+.modal h3{font-family:Audiowide;margin:2px 0 12px;font-size:16px;color:#fff}
+.gitem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--borde);border-radius:8px;margin-bottom:7px;background:rgba(228,19,60,.05)}
+.gitem .gn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'Chakra Petch'}
 .gitem .gs{font-size:11px;color:var(--suave)}
-/* interruptor */
-.sw{position:relative;width:46px;height:26px;border-radius:14px;background:#2a1420;border:1px solid var(--borde);flex-shrink:0;cursor:pointer;transition:.15s}
+.sw{position:relative;width:46px;height:26px;border-radius:14px;background:rgba(255,90,90,.2);border:1px solid var(--borde);flex-shrink:0;cursor:pointer;transition:.15s}
 .sw.on{background:linear-gradient(90deg,#ff5a5a,#ff9a5a)}
 .sw b{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
 .sw.on b{left:22px}
+/* esquinas HUD opcionales (login) */
+.br{position:absolute;width:16px;height:16px;border:2px solid var(--rojo);pointer-events:none}
+.br.tl{top:-1px;left:-1px;border-right:0;border-bottom:0}.br.tr{top:-1px;right:-1px;border-left:0;border-bottom:0}
+.br.bl{bottom:-1px;left:-1px;border-right:0;border-top:0}.br.br2{bottom:-1px;right:-1px;border-left:0;border-top:0}

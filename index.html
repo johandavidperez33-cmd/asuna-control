@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Asuna Control</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0b0510">
+<meta name="theme-color" content="#0a0405">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Asuna Control">
@@ -13,23 +13,24 @@
 <link rel="apple-touch-icon" href="icono.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap"></noscript>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Audiowide&family=Monoton&family=Chakra+Petch:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Audiowide&family=Monoton&family=Chakra+Petch:wght@500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
+<div class="bg"></div><div class="bgfade"></div><div class="scan"></div>
 <div class="wrap">
-<h1>🌹 Asuna Control</h1>
-<div class="sub">App para administrar tu bot. Entra con tu contraseña.</div>
+<div class="sign"><div class="crown">👑</div><div class="neon">ASUNA BOT<small>CENTRO DE MANDO</small></div></div>
 
 <button id="btnInstalar" class="oculto" onclick="instalar()">📥 Instalar app en tu celular</button>
 <a id="btnApk" href="https://github.com/johandavidperez33-cmd/asuna-control/releases/download/apk/AsunaControl.apk">📦 Descargar APK</a>
 <div id="updBanner" class="updban oculto">⬆️ <b>Hay una versión nueva de la app</b><button type="button" onclick="actualizarApp()">Actualizar</button><span class="x" onclick="cerrarUpd()" aria-label="Cerrar">✕</span></div>
 
-<div id="login" class="card">
-  <h2>🔐 Entrar</h2>
+<div id="login" class="card login">
+  <div class="loginfoto"></div>
+  <h2 style="text-align:center">🔐 Acceso al centro de mando</h2>
   <input id="clave" type="password" placeholder="Contraseña del panel" autocomplete="current-password">
-  <button onclick="entrar()">Entrar</button>
+  <button onclick="entrar()">⬡ ENTRAR</button>
   <div id="mLogin" class="msg"></div>
 </div>
 
@@ -165,6 +166,6 @@
     <div id="subGrupos"></div>
   </div>
 </div>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
