@@ -21,7 +21,7 @@ async function entrar(){
   if(r.ok && r.d.token){ T=r.d.token; localStorage.setItem('panel_token',T); mostrarApp(); }
   else vista('mLogin', r.d.error||'No se pudo entrar', false);
 }
-function mostrarApp(){ document.getElementById('login').classList.add('oculto'); document.getElementById('app').classList.remove('oculto'); cargar(); cargarChats(); cargarProgramados(); iniciarTimer();
+function mostrarApp(){ document.getElementById('login').classList.add('oculto'); document.getElementById('app').classList.remove('oculto'); cargar(); cargarChats(); cargarProgramados(); cargarOwners(); iniciarTimer();
   try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission(); }catch(e){} }
 function salir(){ T=''; localStorage.removeItem('panel_token'); document.getElementById('app').classList.add('oculto'); document.getElementById('login').classList.remove('oculto'); }
 var ESTADO=null, SRV=null;
@@ -128,9 +128,9 @@ async function cargarServidor(){
   pintarSalud();
 }
 // 🤖 Sub-bot: grupos y apagar/encender por grupo
-var SUBACT=null, GRUPOSSUB=[];
+var SUBACT=null, SUBNUM='', GRUPOSSUB=[];
 async function abrirSub(i){
-  var s=SES[i]; if(!s||!s.id)return; SUBACT=s.id;
+  var s=SES[i]; if(!s||!s.id)return; SUBACT=s.id; SUBNUM=(s.numero||'').replace(/[^0-9]/g,'');
   document.getElementById('subTit').textContent='🤖 '+s.nombre;
   document.getElementById('subGrupos').innerHTML='<div class="d" style="color:var(--suave)">Cargando grupos…</div>';
   document.getElementById('modalSub').classList.add('on');
@@ -162,6 +162,38 @@ async function toggleSub(i){
   else alert(r.d.error||'No se pudo');
 }
 function cerrarSub(){ document.getElementById('modalSub').classList.remove('on'); SUBACT=null; }
+function darOwnerSub(){ if(!SUBNUM){ alert('Este sub-bot no tiene número visible.'); return; } ownerAccion(SUBNUM, true); cerrarSub(); }
+// 👑 Owners
+async function darOwner(){ ownerAccion((document.getElementById('oNum')||{}).value||'', true); }
+async function quitarOwner(){ ownerAccion((document.getElementById('oNum')||{}).value||'', false); }
+async function ownerAccion(num, dar){
+  num=String(num||'').replace(/[^0-9]/g,''); if(num.length<7){ vista('mOwner','Número no válido.',false); return; }
+  if(!confirm((dar?'¿Hacer OWNER':'¿Quitar owner')+' a +'+num+'? '+(dar?'Tendrá control TOTAL del bot.':''))) return;
+  var r=await api(dar?'/api/darowner':'/api/quitarowner','POST',{numero:num});
+  if(r.ok){ vista('mOwner', dar?'👑 Ahora es owner: +'+r.d.numero:'✅ Quitado: +'+r.d.numero, true); cargarOwners(); }
+  else vista('mOwner', r.d.error||'No se pudo', false);
+}
+async function cargarOwners(){
+  var r=await api('/api/owners'); if(!r.ok)return;
+  var o=r.d.owners||[], cont=document.getElementById('ownersLista'); if(!cont)return;
+  cont.innerHTML=o.length?('<div class="d" style="margin-bottom:4px">Owners agregados ('+o.length+'):</div>'+o.map(function(x){
+    var n=String(x.numero||'').replace(/[^0-9]/g,'');
+    return '<div class="ses"><div class="n" style="font-size:13px">👑 '+esc(x.numero)+'</div><button class="mini" style="margin-top:0" onclick="ownerAccion(\''+n+'\',false)">Quitar</button></div>';
+  }).join('')):'<div class="d" style="color:var(--suave)">Solo el owner principal. Agrega uno arriba.</div>';
+}
+// 🔑 Código de vinculación (recuperar si banean el número)
+async function generarCodigo(){
+  var num=String((document.getElementById('vNum')||{}).value||'').replace(/[^0-9]/g,'');
+  var cod=document.getElementById('vCodigo'); if(cod)cod.style.display='none';
+  if(num.length<10){ vista('mVinc','Escribe el número con código de país (ej: 573001234567).',false); return; }
+  vista('mVinc','⏳ Generando código… (puede tardar ~20s). Ten listo el otro WhatsApp.',true);
+  var r=await api('/api/codigo','POST',{numero:num});
+  if(r.ok && r.d.codigo){
+    if(cod){ cod.style.display='block';
+      cod.innerHTML='<div class="d">Código (válido 3 minutos):</div><div style="font-family:Monoton,monospace;font-size:30px;color:var(--rojosoft);letter-spacing:3px;margin:8px 0;text-shadow:0 0 12px rgba(228,19,60,.5)">'+esc(r.d.codigo)+'</div><div class="d">En el otro WhatsApp: ⋮ → Dispositivos vinculados → Vincular con número de teléfono → escríbelo.</div>'; }
+    vista('mVinc','✅ Código generado',true);
+  } else vista('mVinc', r.d.error||'No se pudo generar el código', false);
+}
 // 📅 Anuncios programados
 var PROG=[];
 async function programar(){

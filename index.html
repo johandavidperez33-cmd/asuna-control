@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Audiowide&family=Monoton&family=Chakra+Petch:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Audiowide&family=Monoton&family=Chakra+Petch:wght@500;600;700&display=swap"></noscript>
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <div class="bg"></div><div class="bgfade"></div><div class="scan"></div>
@@ -142,6 +142,27 @@
   </div>
 
   <div class="card ancho">
+    <h2>🔑 Vincular número nuevo</h2>
+    <div class="d" style="margin-bottom:6px">Por si banean el número: genera un código y vincúlalo en otro WhatsApp (Dispositivos vinculados → Vincular con número).</div>
+    <input id="vNum" placeholder="Número con código (ej: 573001234567)" inputmode="numeric">
+    <button onclick="generarCodigo()">🔑 Generar código</button>
+    <div id="vCodigo" style="display:none;text-align:center;margin-top:10px"></div>
+    <div id="mVinc" class="msg"></div>
+  </div>
+
+  <div class="card ancho">
+    <h2>👑 Owners</h2>
+    <div class="d" style="margin-bottom:6px">El owner tiene control total del bot. Útil para dar control a un sub-bot (o recuperar si banean el principal).</div>
+    <input id="oNum" placeholder="Número (ej: 573001234567)" inputmode="numeric">
+    <div class="fila">
+      <button onclick="darOwner()">👑 Hacer owner</button>
+      <button class="sec" onclick="quitarOwner()">Quitar owner</button>
+    </div>
+    <div id="ownersLista" style="margin-top:8px"></div>
+    <div id="mOwner" class="msg"></div>
+  </div>
+
+  <div class="card ancho">
     <h2>⚙️ Bot</h2>
     <div class="fila">
       <button class="peligro" onclick="reiniciar()">🔁 Reiniciar bot</button>
@@ -162,10 +183,11 @@
       <button class="sec" style="margin:0;font-size:13px" onclick="apagarTodosSub(true)">🔕 Apagar en todos</button>
       <button class="sec" style="margin:0;font-size:13px" onclick="apagarTodosSub(false)">🔔 Encender en todos</button>
     </div>
+    <button class="peligro" style="margin:0 0 12px;font-size:13px" onclick="darOwnerSub()">👑 Hacer owner a este sub-bot</button>
     <div id="subInfo" class="sub" style="margin:0 0 10px"></div>
     <div id="subGrupos"></div>
   </div>
 </div>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
