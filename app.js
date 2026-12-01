@@ -504,3 +504,49 @@ function cerrarUpd(){ try{localStorage.setItem('apk_dismiss',String(APK_VERSION)
 revisarActualizacion();
 // 📱 Modo app: registra el service worker (con HTTPS). GitHub Pages es HTTPS, así que funciona.
 if('serviceWorker' in navigator && location.protocol==='https:'){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
+
+(function vigilarVersionWeb(){
+  const script = document.currentScript;
+  const aviso = document.getElementById('actualizacionWeb');
+  if (!script || !aviso) return;
+  const version = new URL(script.src).search;
+  const boton = aviso.querySelector('button');
+  let destino, temporizador, consultando = false;
+  function actualizar(){
+    if (!destino) return;
+    const url = new URL(location.href);
+    url.searchParams.set('versionWeb', destino);
+    location.replace(url.href);
+  }
+  function programar(){
+    clearTimeout(temporizador);
+    if (!destino || document.hidden) return;
+    temporizador = setTimeout(function(){
+      if (!document.activeElement?.matches('input,textarea,select,[contenteditable=true]')) actualizar();
+    }, 30000);
+  }
+  boton.onclick = actualizar;
+  async function comprobar(){
+    if (consultando || document.hidden || destino) return;
+    consultando = true;
+    try {
+      const url = new URL('index.html', location.href);
+      url.searchParams.set('comprobar', Date.now());
+      const r = await fetch(url, {cache:'no-store', signal:AbortSignal.timeout(12000)});
+      if (!r.ok) return;
+      const pagina = new DOMParser().parseFromString(await r.text(), 'text/html');
+      const src = pagina.querySelector('script[src^="app.js?"]')?.getAttribute('src');
+      if (!src) return;
+      const nueva = new URL(src, url);
+      if (nueva.search === version) return;
+      destino = nueva.searchParams.get('v');
+      if (!destino) return;
+      aviso.hidden = false;
+      programar();
+    } catch {} finally { consultando = false; }
+  }
+  for (const evento of ['pointerdown','keydown','focusout']) document.addEventListener(evento, programar, {passive:true});
+  document.addEventListener('visibilitychange', function(){ programar(); comprobar(); });
+  setInterval(comprobar, 60000);
+  comprobar();
+})();
