@@ -124,6 +124,7 @@ async function verBloqueados(){
   });
 }
 async function verGrupos(){
+  verBloqueados();
   var cont=document.getElementById('grupos');
   cont.innerHTML='<div class="d" style="color:var(--suave)">⏳ Cargando…</div>';
   var r=await api('/api/grupos');
