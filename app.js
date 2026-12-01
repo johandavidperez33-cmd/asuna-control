@@ -8,7 +8,7 @@ function vista(m,t,ok){var e=document.getElementById(m);e.className='msg '+(ok?'
 async function api(ruta,metodo,cuerpo){
   var t0=Date.now();
   try{
-    var r = await fetch(API+ruta,{method:metodo||'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+T},body:cuerpo?JSON.stringify(cuerpo):undefined,signal:AbortSignal.timeout(ruta==='/api/responderaudio'?30000:15000)});
+    var r = await fetch(API+ruta,{method:metodo||'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+T},body:cuerpo?JSON.stringify(cuerpo):undefined,signal:AbortSignal.timeout(ruta==='/api/responderaudio'?30000:ruta==='/api/cambiarprincipal'?70000:15000)});
     LATENCIA=Date.now()-t0;
     var d = {}; try{ d = await r.json(); }catch(e){}
     if(r.status===401 && ruta!=='/api/login'){ salir(); }
