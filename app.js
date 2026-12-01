@@ -100,38 +100,50 @@ async function bloquear(accion){
   if(r.ok) vista('mBloq', accion==='block'?'🚫 Bloqueado':'✅ Desbloqueado', true);
   else vista('mBloq', r.d.error||'No se pudo', false);
 }
-async function verBloqueados(){
-  var cont = document.getElementById('bloqueados');
-  cont.textContent = 'Consultando grupos…';
-  var r = await api('/api/grupos-subbotoff');
-  if (!r.ok) { cont.textContent = r.d.error || 'No se pudo consultar el servidor.'; return; }
-  cont.textContent = r.d.grupos.length ? '' : 'Ningún grupo tiene #subbotoff activo.';
-  r.d.grupos.forEach(function(g){
-    var fila = document.createElement('div');
-    var titulo = g.nombre === g.jid ? g.jid : g.nombre + ' (' + g.jid + ')';
-    fila.appendChild(document.createTextNode(titulo + ' '));
-    var boton = document.createElement('button');
-    boton.textContent = 'Reactivar sub-bots';
-    boton.onclick = async function(){
-      if (!confirm('¿Quitar #subbotoff en ' + titulo + '?')) return;
-      boton.disabled = true;
-      var cambio = await api('/api/grupos-subbotoff/reactivar', 'POST', {jid:g.jid});
-      if (!cambio.ok) { boton.disabled = false; alert(cambio.d.error || 'No se pudo reactivar el grupo.'); return; }
-      await verBloqueados();
-    };
-    fila.appendChild(boton);
+async function verGrupos(){
+  var cont = document.getElementById('grupos');
+  cont.textContent = 'Cargando grupos…';
+  var [lista, estado] = await Promise.all([api('/api/grupos'), api('/api/grupos-subbotoff')]);
+  var grupos = new Map();
+  var bloqueados = new Set();
+  if (estado.ok) estado.d.grupos.forEach(function(g){
+    grupos.set(g.jid, g);
+    bloqueados.add(g.jid);
+  });
+  if (lista.ok) lista.d.grupos.forEach(function(g){
+    if (g.jid) grupos.set(g.jid, g);
+  });
+  cont.textContent = '';
+  if (!estado.ok) cont.textContent = estado.d.error || 'No se pudo consultar el estado de los sub-bots.';
+  if (!grupos.size && estado.ok) cont.textContent = lista.ok ? 'Sin grupos para mostrar.' : 'Ningún grupo tiene #subbotoff activo.';
+  grupos.forEach(function(g){
+    var fila = document.createElement('details');
+    fila.name = 'grupo-asuna';
+    fila.style.cssText = 'padding:12px;border-bottom:1px solid currentColor;overflow-wrap:anywhere';
+    var nombre = g.nombre || g.jid;
+    var resumen = document.createElement('summary');
+    resumen.style.cursor = 'pointer';
+    resumen.textContent = nombre;
+    fila.appendChild(resumen);
+    if (bloqueados.has(g.jid)){
+      var boton = document.createElement('button');
+      boton.textContent = 'Reactivar sub-bots';
+      boton.onclick = async function(){
+        if (!confirm('¿Reactivar los sub-bots en ' + nombre + '?')) return;
+        boton.disabled = true;
+        var r = await api('/api/grupos-subbotoff/reactivar', 'POST', {jid:g.jid});
+        if (!r.ok) { boton.disabled = false; alert(r.d.error || 'No se pudo reactivar.'); return; }
+        boton.replaceWith(document.createTextNode('Sub-bots reactivados.'));
+      };
+      fila.appendChild(boton);
+    } else {
+      var info = document.createElement('p');
+      info.textContent = estado.ok ? 'Sub-bots activos' : 'Estado desconocido';
+      fila.appendChild(info);
+    }
+    if (Number.isInteger(g.miembros)) fila.appendChild(document.createTextNode(g.miembros + ' miembros'));
     cont.appendChild(fila);
   });
-}
-async function verGrupos(){
-  verBloqueados();
-  var cont=document.getElementById('grupos');
-  cont.innerHTML='<div class="d" style="color:var(--suave)">⏳ Cargando…</div>';
-  var r=await api('/api/grupos');
-  if(!r.ok){ cont.innerHTML='<div class="d" style="color:#ff9aa5">'+esc(r.d.error||'No se pudo')+'</div>'; return; }
-  cont.innerHTML='<div class="d" style="color:var(--suave);margin-bottom:6px">👥 '+r.d.grupos.length+' grupos</div>'+r.d.grupos.map(function(g){
-    return '<div class="ses"><div class="n" style="font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(g.nombre)+'</div><div class="pts" style="color:var(--cian)">'+g.miembros+'</div></div>';
-  }).join('')||'<div class="d">El bot no está en grupos.</div>';
 }
 // 🖥️ Info del servidor
 function gb(n){ return (n/1073741824).toFixed(1); }
