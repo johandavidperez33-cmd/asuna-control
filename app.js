@@ -100,6 +100,29 @@ async function bloquear(accion){
   if(r.ok) vista('mBloq', accion==='block'?'🚫 Bloqueado':'✅ Desbloqueado', true);
   else vista('mBloq', r.d.error||'No se pudo', false);
 }
+async function verBloqueados(){
+  var cont = document.getElementById('bloqueados');
+  cont.textContent = 'Consultando grupos…';
+  var r = await api('/api/grupos-subbotoff');
+  if (!r.ok) { cont.textContent = r.d.error || 'No se pudo consultar el servidor.'; return; }
+  cont.textContent = r.d.grupos.length ? '' : 'Ningún grupo tiene #subbotoff activo.';
+  r.d.grupos.forEach(function(g){
+    var fila = document.createElement('div');
+    var titulo = g.nombre === g.jid ? g.jid : g.nombre + ' (' + g.jid + ')';
+    fila.appendChild(document.createTextNode(titulo + ' '));
+    var boton = document.createElement('button');
+    boton.textContent = 'Reactivar sub-bots';
+    boton.onclick = async function(){
+      if (!confirm('¿Quitar #subbotoff en ' + titulo + '?')) return;
+      boton.disabled = true;
+      var cambio = await api('/api/grupos-subbotoff/reactivar', 'POST', {jid:g.jid});
+      if (!cambio.ok) { boton.disabled = false; alert(cambio.d.error || 'No se pudo reactivar el grupo.'); return; }
+      await verBloqueados();
+    };
+    fila.appendChild(boton);
+    cont.appendChild(fila);
+  });
+}
 async function verGrupos(){
   var cont=document.getElementById('grupos');
   cont.innerHTML='<div class="d" style="color:var(--suave)">⏳ Cargando…</div>';
