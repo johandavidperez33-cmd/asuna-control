@@ -430,7 +430,14 @@ async function abrirChat(jid,nombre,silencio){
   var bus=document.getElementById('chatBuscar'); if(bus) bus.style.display='none';
   document.getElementById('chatLista').classList.add('oculto');
   document.getElementById('chatConv').classList.remove('oculto');
-  var r=await api('/api/chat?jid='+encodeURIComponent(jid)); if(!r.ok)return;
+  var r=await api('/api/chat?jid='+encodeURIComponent(jid));
+  if (chatActual !== jid) return;
+  if (r.d.restringido || r.status === 403 || r.status === 404) {
+    document.getElementById('chatMsgs').textContent='';
+    document.getElementById('chatTitulo').textContent='';
+    volverChats(); return;
+  }
+  if(!r.ok)return;
   var cc={jid:jid,nombre:r.d.nombre||nombre||'Chat',esGrupo:r.d.esGrupo};
   document.getElementById('chatTitulo').innerHTML='<div style="display:flex;align-items:center;gap:10px">'+avatar(cc,true)+'<div style="min-width:0"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(cc.nombre)+'</div>'+(r.d.numero?'<div class="d" style="font-size:12px;color:var(--suave)">'+esc(r.d.numero)+'</div>':'')+'</div></div>';
   var cont=document.getElementById('chatMsgs');
