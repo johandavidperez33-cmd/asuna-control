@@ -6,19 +6,20 @@ var T = localStorage.getItem('panel_token') || '';
 var LATENCIA = null; // ms que tarda el bot en responder (velocidad)
 function vista(m,t,ok){var e=document.getElementById(m);e.className='msg '+(ok?'ok':'err');e.textContent=t;}
 async function api(ruta,metodo,cuerpo){
+  var tokenEnviado=T;
   var t0=Date.now();
   try{
     var r = await fetch(API+ruta,{method:metodo||'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+T},body:cuerpo?JSON.stringify(cuerpo):undefined,signal:AbortSignal.timeout(ruta==='/api/responderaudio'?30000:ruta==='/api/cambiarprincipal'?70000:15000)});
     LATENCIA=Date.now()-t0;
     var d = {}; try{ d = await r.json(); }catch(e){}
-    if(r.status===401 && ruta!=='/api/login'){ salir(); }
+    if(r.status===401 && T===tokenEnviado && ruta!=='/api/login'){ salir(); }
     return {ok:r.ok,status:r.status,d:d};
   }catch(e){ return {ok:false,status:0,d:{error:'No pude conectar con el bot. ¿Está prendido y con internet?'}}; }
 }
 async function entrar(){
   var clave=document.getElementById('clave').value;
   var r=await api('/api/login','POST',{clave:clave});
-  if(r.ok && r.d.token){ T=r.d.token; localStorage.setItem('panel_token',T); mostrarApp(); }
+  if(r.ok && r.d.token){ T=r.d.token; localStorage.setItem('panel_token',T); document.getElementById('clave').value=''; mostrarApp(); }
   else vista('mLogin', r.d.error||'No se pudo entrar', false);
 }
 function mostrarApp(){ document.getElementById('login').classList.add('oculto'); document.getElementById('app').classList.remove('oculto'); cargar(); cargarChats(); cargarProgramados(); cargarOwners(); cargarSubcodigo(); cargarMaestra(); cargarApagado(); iniciarTimer();
@@ -577,3 +578,67 @@ if('serviceWorker' in navigator && location.protocol==='https:'){ navigator.serv
   setInterval(comprobar, 60000);
   comprobar();
 })();
+
+const accesoDispositivo = 'asuna_acceso_dispositivo_v1';
+const azar = n => crypto.getRandomValues(new Uint8Array(n));
+const codificar = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+const decodificar = texto => Uint8Array.from(atob(texto), c => c.charCodeAt(0));
+
+async function claveDispositivo(id, sal){
+  const cred = await navigator.credentials.get({publicKey:{
+    challenge:azar(32), allowCredentials:[{type:'public-key',id:decodificar(id)}],
+    userVerification:'required', extensions:{prf:{eval:{first:sal}}}
+  }});
+  const bytes = cred?.getClientExtensionResults().prf?.results?.first;
+  if (!bytes) throw new Error('sin-prf');
+  return crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt','decrypt']);
+}
+
+async function accesoConHuella(){
+  const boton = document.getElementById('huella');
+  let registro = localStorage.getItem(accesoDispositivo);
+  const campo = document.getElementById('clave');
+  if (!registro && !campo.value) { vista('mLogin','Para activar la huella escribe la clave del panel una vez.',false); campo.focus(); return; }
+  boton.disabled = true;
+  try {
+    let respuesta;
+    if (registro) {
+      const datos = JSON.parse(registro);
+      const llave = await claveDispositivo(datos.id, decodificar(datos.sal));
+      const claro = await crypto.subtle.decrypt({name:'AES-GCM',iv:decodificar(datos.iv)}, llave, decodificar(datos.cifrado));
+      respuesta = await api('/api/login','POST',{clave:new TextDecoder().decode(claro)});
+      if (respuesta.status === 401) olvidarHuella();
+    } else {
+      const clave = campo.value;
+      respuesta = await api('/api/login','POST',{clave});
+      if (respuesta.ok && respuesta.d.token) {
+        const cred = await navigator.credentials.create({publicKey:{
+          rp:{name:'Asuna Control'},user:{id:azar(32),name:'panel-asuna',displayName:'Asuna Control'},
+          challenge:azar(32),pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+          authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},
+          extensions:{prf:{}}
+        }});
+        if (!cred?.getClientExtensionResults().prf?.enabled) throw new Error('sin-prf');
+        const id = codificar(cred.rawId), sal = azar(32), iv = azar(12);
+        const llave = await claveDispositivo(id,sal);
+        const cifrado = await crypto.subtle.encrypt({name:'AES-GCM',iv},llave,new TextEncoder().encode(clave));
+        localStorage.setItem(accesoDispositivo,JSON.stringify({id,sal:codificar(sal),iv:codificar(iv),cifrado:codificar(cifrado)}));
+        prepararHuella();
+      }
+    }
+    if (!respuesta.ok || !respuesta.d.token) { vista('mLogin',respuesta.d.error || 'No se pudo entrar.',false); return; }
+    T = respuesta.d.token; localStorage.setItem('panel_token',T); campo.value=''; mostrarApp();
+  } catch(e) {
+    vista('mLogin',e.name==='NotAllowedError'?'Confirmación cancelada o no disponible. Puedes entrar con tu clave.':'Este acceso no está disponible aquí. Puedes entrar con tu clave o configurarlo en Chrome.',false);
+  } finally { boton.disabled = false; }
+}
+function olvidarHuella(){ localStorage.removeItem(accesoDispositivo); prepararHuella(); }
+async function prepararHuella(){
+  const boton = document.getElementById('huella');
+  if (!boton) return;
+  const guardado = !!localStorage.getItem(accesoDispositivo);
+  document.getElementById('olvidarHuella').hidden = !guardado;
+  boton.textContent = guardado ? 'Entrar con huella' : 'Activar huella en este dispositivo';
+  try { boton.hidden = !(window.isSecureContext && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { boton.hidden = true; }
+}
+prepararHuella();
