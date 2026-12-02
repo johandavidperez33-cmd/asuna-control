@@ -107,12 +107,19 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         Actualizador.mostrar(this);
+        web.evaluateJavascript("typeof reanudarPanel === 'function' && reanudarPanel()", null);
     }
 
     @Override
     protected void onPause() {
         Actualizador.ocultar(this);
         super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        web.evaluateJavascript("typeof bloquearPanel === 'function' && bloquearPanel()", null);
+        super.onStop();
     }
 
     @SuppressWarnings("deprecation")

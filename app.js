@@ -2,29 +2,58 @@
 // La API vive en el servidor del bot; aquí solo está la pantalla.
 var API = 'https://panel.64-205-78-51.sslip.io';
 
-var T = localStorage.getItem('panel_token') || '';
+var T = '';
+localStorage.removeItem('panel_token');
+let cicloAcceso = 0;
+let panelEnPausa = false;
 var LATENCIA = null; // ms que tarda el bot en responder (velocidad)
 function vista(m,t,ok){var e=document.getElementById(m);e.className='msg '+(ok?'ok':'err');e.textContent=t;}
 async function api(ruta,metodo,cuerpo){
   var tokenEnviado=T;
+  const ciclo = cicloAcceso;
+  const requiereSesion = ruta !== '/api/login';
+  if (requiereSesion && (!T || panelEnPausa)) {
+    return {ok:false,status:0,d:{error:'Desbloquea Asuna para continuar.'}};
+  }
   var t0=Date.now();
   try{
     var r = await fetch(API+ruta,{method:metodo||'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+T},body:cuerpo?JSON.stringify(cuerpo):undefined,signal:AbortSignal.timeout(ruta==='/api/responderaudio'?30000:ruta==='/api/cambiarprincipal'?70000:15000)});
     LATENCIA=Date.now()-t0;
     var d = {}; try{ d = await r.json(); }catch(e){}
+    if (requiereSesion && ciclo !== cicloAcceso) return {ok:false,status:0,d:{}};
     if(r.status===401 && T===tokenEnviado && ruta!=='/api/login'){ salir(); }
     return {ok:r.ok,status:r.status,d:d};
   }catch(e){ return {ok:false,status:0,d:{error:'No pude conectar con el bot. ¿Está prendido y con internet?'}}; }
 }
+function accesoVigente(ciclo){
+  return ciclo === cicloAcceso && !panelEnPausa && !document.hidden;
+}
+function iniciarSesion(token, ciclo){
+  if (!accesoVigente(ciclo)) return;
+  T = token;
+  document.getElementById('clave').value = '';
+  document.getElementById('mLogin').textContent = '';
+  mostrarApp();
+}
 async function entrar(){
+  if (panelEnPausa || document.hidden) return;
+  const ciclo = ++cicloAcceso;
   var clave=document.getElementById('clave').value;
   var r=await api('/api/login','POST',{clave:clave});
-  if(r.ok && r.d.token){ T=r.d.token; localStorage.setItem('panel_token',T); document.getElementById('clave').value=''; mostrarApp(); }
+  if (!accesoVigente(ciclo)) return;
+  if(r.ok && r.d.token) iniciarSesion(r.d.token, ciclo);
   else vista('mLogin', r.d.error||'No se pudo entrar', false);
 }
 function mostrarApp(){ document.getElementById('login').classList.add('oculto'); document.getElementById('app').classList.remove('oculto'); cargar(); cargarChats(); cargarProgramados(); cargarOwners(); cargarSubcodigo(); cargarMaestra(); cargarApagado(); iniciarTimer();
   try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission(); }catch(e){} }
-function salir(){ T=''; localStorage.removeItem('panel_token'); document.getElementById('app').classList.add('oculto'); document.getElementById('login').classList.remove('oculto'); }
+function salir(){
+  cicloAcceso++;
+  T = '';
+  document.getElementById('app').classList.add('oculto');
+  document.getElementById('login').classList.remove('oculto');
+  document.getElementById('clave').value = '';
+  cerrarSub();
+}
 var ESTADO=null, SRV=null;
 function salPill(e){ return '<span class="pill">'+(e==='ok'?'🟢':e==='warn'?'🟡':'🔴')+'</span>'; }
 function salRow(ic,txt,e,det){ return '<div class="salrow">'+salPill(e)+'<div class="sl"><div class="slt">'+ic+' '+esc(txt)+'</div>'+(det?'<div class="sld">'+esc(det)+'</div>':'')+'</div></div>'; }
@@ -507,7 +536,6 @@ async function subirAudio(dataUrl, mime){
   if(r.ok){ vista('mChat','✅ Nota de voz enviada',true); setTimeout(function(){var m=document.getElementById('mChat');if(m)m.className='msg';},1500); abrirChat(chatActual,chatNombre,true); }
   else vista('mChat', r.d.error||'No se pudo enviar el audio', false);
 }
-if(T) mostrarApp();
 // 📥 Botón "Instalar app": aparece cuando el navegador deja instalar (HTTPS + no instalada aún)
 var promptInstalar=null;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();promptInstalar=e;document.getElementById('btnInstalar').classList.remove('oculto');});
@@ -520,7 +548,7 @@ async function instalar(){
 }
 // ⬆️ Aviso "Actualizar app" — SOLO para cambios del APK en sí (el contenido ya se actualiza solo).
 // 👉 Sube APK_VERSION cada vez que cambie algo NATIVO del APK (apk.yml), NO por cambios de la página.
-var APK_VERSION=5, URL_APK='https://github.com/johandavidperez33-cmd/asuna-control/releases/download/apk/AsunaControl.apk';
+var APK_VERSION=6, URL_APK='https://github.com/johandavidperez33-cmd/asuna-control/releases/download/apk/AsunaControl.apk';
 // La versión del APK instalado viene en la dirección (?apk=N), que pone el propio APK. Si no hay, es viejo/navegador.
 function apkInstalado(){ try{ return Number(new URLSearchParams(location.search).get('apk'))||0; }catch(e){ return 0; } }
 function revisarActualizacion(){
@@ -628,21 +656,25 @@ let huellaAndroidGuardada = false;
 
 async function accesoConHuella(){
   const boton = document.getElementById('huella');
+  if (boton.disabled || panelEnPausa || document.hidden || T) return;
   const registro = biometriaAndroid ? huellaAndroidGuardada : localStorage.getItem(accesoDispositivo);
   const campo = document.getElementById('clave');
   if (!registro && !campo.value) { vista('mLogin','Para activar la huella escribe la clave del panel una vez.',false); campo.focus(); return; }
+  const ciclo = ++cicloAcceso;
   boton.disabled = true;
   try {
     let respuesta;
     if (biometriaAndroid) {
       if (registro) {
         const huella = await pedirBiometria('entrar');
+        if (!accesoVigente(ciclo)) return;
         if (huella.estado === 401) await olvidarHuella();
         if (!huella.token) { vista('mLogin',huella.error,false); return; }
         respuesta = {ok:true,d:{token:huella.token}};
       } else {
         const clave = campo.value;
         respuesta = await api('/api/login','POST',{clave});
+        if (!accesoVigente(ciclo)) return;
         if (respuesta.ok && respuesta.d.token) {
           const huella = await pedirBiometria('activar', clave);
           if (!huella.ok) { vista('mLogin',huella.error,false); return; }
@@ -672,11 +704,16 @@ async function accesoConHuella(){
         prepararHuella();
       }
     }
+    if (!accesoVigente(ciclo)) return;
     if (!respuesta.ok || !respuesta.d.token) { vista('mLogin',respuesta.d.error || 'No se pudo entrar.',false); return; }
-    T = respuesta.d.token; localStorage.setItem('panel_token',T); campo.value=''; mostrarApp();
+    iniciarSesion(respuesta.d.token, ciclo);
   } catch(e) {
-    vista('mLogin',e.name==='NotAllowedError'?'Confirmación cancelada o no disponible. Puedes entrar con tu clave.':'Este acceso no está disponible aquí. Puedes entrar con tu clave o configurarlo en Chrome.',false);
-  } finally { await prepararHuella(); boton.disabled = false; }
+    if (accesoVigente(ciclo)) vista('mLogin',e.name==='NotAllowedError'?'Confirmación cancelada o no disponible. Puedes entrar con tu clave.':'Este acceso no está disponible aquí. Puedes entrar con tu clave o configurarlo en Chrome.',false);
+  } finally {
+    await prepararHuella();
+    boton.disabled = false;
+    pedirHuellaAlAbrir();
+  }
 }
 async function olvidarHuella(){
   if (biometriaAndroid) {
@@ -692,6 +729,7 @@ async function prepararHuella(){
   if (!boton) return;
   if (biometriaAndroid) {
     const estado = await pedirBiometria('estado');
+    if (estado.error) return;
     huellaAndroidGuardada = !!estado.guardado;
     boton.hidden = !estado.disponible;
     boton.textContent = huellaAndroidGuardada ? 'Entrar con huella' : 'Activar huella en este dispositivo';
@@ -703,4 +741,29 @@ async function prepararHuella(){
   boton.textContent = guardado ? 'Entrar con huella' : 'Activar huella en este dispositivo';
   try { boton.hidden = !(window.isSecureContext && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { boton.hidden = true; }
 }
-prepararHuella();
+let huellaAlAbrir = true;
+function pedirHuellaAlAbrir(){
+  const boton = document.getElementById('huella');
+  if (!huellaAlAbrir || !biometriaAndroid || !huellaAndroidGuardada || T
+      || panelEnPausa || document.hidden || boton.hidden || boton.disabled || solicitudAndroid) return;
+  huellaAlAbrir = false;
+  accesoConHuella();
+}
+function bloquearPanel(){
+  if (panelEnPausa) return;
+  panelEnPausa = true;
+  huellaAlAbrir = true;
+  salir();
+}
+function reanudarPanel(){
+  if (document.hidden) return;
+  panelEnPausa = false;
+  pedirHuellaAlAbrir();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) bloquearPanel();
+  else reanudarPanel();
+});
+window.addEventListener('pagehide', bloquearPanel);
+window.addEventListener('pageshow', reanudarPanel);
+prepararHuella().then(reanudarPanel);
