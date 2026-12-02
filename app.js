@@ -104,6 +104,15 @@ async function verGrupos(){
   var cont = document.getElementById('grupos');
   cont.textContent = 'Cargando grupos…';
   var [lista, estado] = await Promise.all([api('/api/grupos'), api('/api/grupos-subbotoff')]);
+  var nombres = {};
+  try { nombres = JSON.parse(sessionStorage.getItem('nombresGrupos') || '{}') || {}; } catch {}
+  if (lista.ok) {
+    nombres = {};
+    lista.d.grupos.forEach(function(g){
+      if (g.nombre && !String(g.nombre).includes('@g.us') && g.nombre !== g.jid.split('@')[0]) nombres[g.jid] = g.nombre;
+    });
+    try { sessionStorage.setItem('nombresGrupos', JSON.stringify(nombres)); } catch {}
+  }
   var grupos = new Map();
   var bloqueados = new Set();
   if (estado.ok) estado.d.grupos.forEach(function(g){
@@ -117,11 +126,14 @@ async function verGrupos(){
   if (!lista.ok) cont.textContent = 'Asuna está desconectada. Se muestran los bloqueos guardados para recuperación.';
   if (!estado.ok) cont.textContent = estado.d.error || 'No se pudo consultar el estado de los sub-bots.';
   if (!grupos.size && estado.ok) cont.textContent = lista.ok ? 'Sin grupos para mostrar.' : 'Ningún grupo tiene #subbotoff activo.';
+  var visibles = 0;
   grupos.forEach(function(g){
+    var nombre = nombres[g.jid] || g.nombre;
+    if (!nombre || String(nombre).includes('@g.us') || nombre === g.jid.split('@')[0]) return;
+    visibles++;
     var fila = document.createElement('details');
     fila.name = 'grupo-asuna';
     fila.style.cssText = 'padding:12px;border-bottom:1px solid currentColor;overflow-wrap:anywhere';
-    var nombre = g.nombre || g.jid;
     var resumen = document.createElement('summary');
     resumen.style.cursor = 'pointer';
     resumen.textContent = nombre;
@@ -142,9 +154,9 @@ async function verGrupos(){
       info.textContent = estado.ok ? 'Sub-bots activos' : 'Estado desconocido';
       fila.appendChild(info);
     }
-    if (Number.isInteger(g.miembros)) fila.appendChild(document.createTextNode(g.miembros + ' miembros'));
     cont.appendChild(fila);
   });
+  if (!visibles && grupos.size && estado.ok) cont.textContent = 'No hay grupos con nombre disponible.';
 }
 // 🖥️ Info del servidor
 function gb(n){ return (n/1073741824).toFixed(1); }
