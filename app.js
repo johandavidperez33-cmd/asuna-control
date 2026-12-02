@@ -53,6 +53,9 @@ function salir(){
   document.getElementById('login').classList.remove('oculto');
   document.getElementById('clave').value = '';
   cerrarSub();
+  volverChats(false);
+  CHATS = [];
+  pintarChats();
 }
 var ESTADO=null, SRV=null;
 function salPill(e){ return '<span class="pill">'+(e==='ok'?'🟢':e==='warn'?'🟡':'🔴')+'</span>'; }
@@ -409,18 +412,30 @@ function avatar(c,grande){
   var img=f?'<img src="'+esc(f)+'" onerror="this.remove()">':'';
   return '<div class="ava'+(grande?' big':'')+'" style="background:'+colorAva(c.jid)+'">'+(c.esGrupo?'👥':esc(inicial(c.nombre)))+img+'</div>';
 }
-let consultaGruposChats, proximaConsultaGrupos = 0;
+let consultaGruposChats;
 function gruposActualesChats(){
-  if (!consultaGruposChats || Date.now() >= proximaConsultaGrupos){
-    proximaConsultaGrupos = Date.now() + 30000;
-    consultaGruposChats = api('/api/grupos').then(r => new Set(r.ok ? r.d.grupos.map(g => g.jid) : []));
+  const ciclo = cicloAcceso;
+  if (!consultaGruposChats || consultaGruposChats.ciclo !== ciclo
+      || Date.now() >= consultaGruposChats.vence) {
+    const consulta = {ciclo, vence:Infinity};
+    consulta.resultado = api('/api/grupos').then(r => {
+      const grupos = r.ok && Array.isArray(r.d.grupos) ? r.d.grupos : null;
+      consulta.vence = Date.now() + (grupos ? 30000 : 4000);
+      return new Set((grupos || []).map(g => g.jid).filter(esJidGrupo));
+    });
+    consultaGruposChats = consulta;
   }
-  return consultaGruposChats;
+  return consultaGruposChats.resultado;
+}
+function esJidGrupo(jid){
+  return typeof jid === 'string' && jid.endsWith('@g.us');
 }
 async function cargarChats(){
-  var r=await api('/api/chats'); if(!r.ok)return;
-  const miembros = await gruposActualesChats();
-  CHATS=r.d.chats.filter(c => /@(s\.whatsapp\.net|lid)$/.test(c.jid) || miembros.has(c.jid));
+  const ciclo = cicloAcceso;
+  const [r, miembros] = await Promise.all([api('/api/chats'), gruposActualesChats()]);
+  if (!accesoVigente(ciclo)) return;
+  const chats = r.ok && Array.isArray(r.d.chats) ? r.d.chats : CHATS;
+  CHATS = chats.filter(c => miembros.has(c.jid));
   if(!primeraCargaChats){ CHATS.forEach(function(c){ if(ULTIMOS[c.jid] && c.ultimoTs>ULTIMOS[c.jid] && c.ultimo.indexOf('Tú: ')!==0) notificar(c); }); }
   CHATS.forEach(function(c){ ULTIMOS[c.jid]=c.ultimoTs; }); primeraCargaChats=false;
   pintarChats();
@@ -441,7 +456,7 @@ function itemChat(c,i){ return '<div class="chatit" onclick="abrirChatIdx('+i+')
 function pintarChats(){
   var q=((document.getElementById('chatBuscar')||{}).value||'').toLowerCase().trim();
   var cont=document.getElementById('chatLista');
-  if(!CHATS.length){ cont.innerHTML='<div class="d" style="color:var(--suave);font-size:13px">Aún no llegan mensajes. En cuanto alguien le escriba al bot, aparecen aquí.</div>'; return; }
+  if(!CHATS.length){ cont.innerHTML='<div class="d" style="color:var(--suave);font-size:13px">Todavía no hay mensajes de tus grupos.</div>'; return; }
   var activos='', archivados='', nArch=0;
   for(var i=0;i<CHATS.length;i++){ var c=CHATS[i];
     if(q && (String(c.nombre)+' '+(c.numero||'')).toLowerCase().indexOf(q)<0) continue;
@@ -454,13 +469,18 @@ function pintarChats(){
 }
 function abrirChatIdx(i){ var c=CHATS[i]; if(c) abrirChat(c.jid,c.nombre); }
 async function abrirChat(jid,nombre,silencio){
+  if (!esJidGrupo(jid) || !T) return;
+  const ciclo = cicloAcceso;
   chatActual=jid; chatNombre=nombre||'';
+  const miembros = await gruposActualesChats();
+  if (chatActual !== jid || !accesoVigente(ciclo)) return;
+  if (!miembros.has(jid)) { volverChats(); return; }
   if(!silencio){ var ep=document.getElementById('emojiPanel'); if(ep)ep.classList.add('oculto'); cancelarAudio(); actualizarBotonEnvio(); }
   var bus=document.getElementById('chatBuscar'); if(bus) bus.style.display='none';
   document.getElementById('chatLista').classList.add('oculto');
   document.getElementById('chatConv').classList.remove('oculto');
   var r=await api('/api/chat?jid='+encodeURIComponent(jid));
-  if (chatActual !== jid) return;
+  if (chatActual !== jid || !accesoVigente(ciclo)) return;
   if (r.d.restringido || r.status === 403 || r.status === 404) {
     document.getElementById('chatMsgs').textContent='';
     document.getElementById('chatTitulo').textContent='';
@@ -480,7 +500,16 @@ async function abrirChat(jid,nombre,silencio){
   cont.innerHTML=buf||'<div class="d" style="color:var(--suave)">Sin mensajes todavía.</div>';
   if(abajo||!silencio) cont.scrollTop=cont.scrollHeight;
 }
-function volverChats(){ chatActual=null; document.getElementById('chatConv').classList.add('oculto'); document.getElementById('chatLista').classList.remove('oculto'); var bus=document.getElementById('chatBuscar'); if(bus) bus.style.display=''; cargarChats(); }
+function volverChats(recargar = true){
+  chatActual = null;
+  document.getElementById('chatConv').classList.add('oculto');
+  document.getElementById('chatLista').classList.remove('oculto');
+  document.getElementById('chatMsgs').textContent = '';
+  document.getElementById('chatTitulo').textContent = '';
+  const bus = document.getElementById('chatBuscar');
+  if (bus) bus.style.display = '';
+  if (recargar) cargarChats();
+}
 async function responder(){
   var txt=document.getElementById('chatTxt').value;
   if(!txt.trim()){return;}
