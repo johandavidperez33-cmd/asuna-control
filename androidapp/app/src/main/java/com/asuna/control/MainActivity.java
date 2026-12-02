@@ -8,6 +8,8 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
+import android.widget.Toast;
 import android.webkit.DownloadListener;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
@@ -28,7 +30,8 @@ public class MainActivity extends Activity {
     private PanelBiometria biometria;
     private static final String ORIGEN = "https://johandavidperez33-cmd.github.io";
     private static final String SITE = ORIGEN + "/asuna-control/";
-    private static final String URL = SITE + "?apk=4";
+    private static final int PERMISO_INSTALAR = 2;
+    private static final String URL = SITE + "?apk=" + BuildConfig.VERSION_CODE;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -56,22 +59,23 @@ public class MainActivity extends Activity {
             }
         });
 
-        // Nuestra página se queda dentro; los links externos (descargar el APK nuevo) se abren afuera
+        // La actualización oficial se instala en Android. Los demás enlaces externos se abren afuera.
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 String u = req.getUrl().toString();
                 if (u.startsWith(SITE)) return false;
+                if (req.isForMainFrame() && actualizarDesdePanel(u)) return true;
                 startActivity(new Intent(Intent.ACTION_VIEW, req.getUrl()));
                 return true;
             }
         });
 
-        // Descargas (APK de actualización) -> navegador/instalador del sistema
+        // Las demás descargas se abren fuera del panel.
         web.setDownloadListener(new DownloadListener() {
             @Override
             public void onDownloadStart(String url, String ua, String cd, String mt, long len) {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                if (!actualizarDesdePanel(url)) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
             }
         });
 
@@ -89,6 +93,46 @@ public class MainActivity extends Activity {
 
         setContentView(web);
         web.loadUrl(URL);
+    }
+
+    private boolean actualizarDesdePanel(String destino) {
+        if (!Actualizador.APK.equals(destino) || web.getUrl() == null || !web.getUrl().startsWith(SITE)) {
+            return false;
+        }
+        Actualizador.iniciar(this);
+        return true;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Actualizador.mostrar(this);
+    }
+
+    @Override
+    protected void onPause() {
+        Actualizador.ocultar(this);
+        super.onPause();
+    }
+
+    @SuppressWarnings("deprecation")
+    void pedirPermisoDeActualizacion() {
+        Toast.makeText(this, "Activa el permiso para instalar actualizaciones desde Asuna.", Toast.LENGTH_LONG).show();
+        try {
+            startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName())), PERMISO_INSTALAR);
+        } catch (android.content.ActivityNotFoundException e) {
+            Toast.makeText(this, "El dispositivo no permite habilitar este permiso desde Asuna.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int solicitud, int resultado, Intent datos) {
+        super.onActivityResult(solicitud, resultado, datos);
+        if (solicitud == PERMISO_INSTALAR && Build.VERSION.SDK_INT >= 26
+                && getPackageManager().canRequestPackageInstalls()) {
+            Actualizador.iniciar(this);
+        }
     }
 
     @Override
