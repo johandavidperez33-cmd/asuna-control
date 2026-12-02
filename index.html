@@ -31,6 +31,8 @@
   <h2 style="text-align:center">🔐 Acceso al centro de mando</h2>
   <input id="clave" type="password" placeholder="Contraseña del panel" autocomplete="current-password">
   <button onclick="entrar()">⬡ ENTRAR</button>
+  <button id="huella" type="button" class="sec" hidden onclick="accesoConHuella()">Activar huella en este dispositivo</button>
+  <button id="olvidarHuella" type="button" class="sec" hidden onclick="olvidarHuella()">Quitar acceso con huella</button>
   <div id="mLogin" class="msg"></div>
 </div>
 
@@ -232,6 +234,6 @@
   Nueva versión disponible. Se actualizará cuando dejes de usar la pantalla.
   <button type="button">Actualizar app ahora</button>
 </aside>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>
