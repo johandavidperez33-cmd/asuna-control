@@ -107,13 +107,14 @@ async function verGrupos(){
   var grupos = new Map();
   var bloqueados = new Set();
   if (estado.ok) estado.d.grupos.forEach(function(g){
-    grupos.set(g.jid, g);
+    if (!lista.ok) grupos.set(g.jid, g);
     bloqueados.add(g.jid);
   });
   if (lista.ok) lista.d.grupos.forEach(function(g){
     if (g.jid) grupos.set(g.jid, g);
   });
   cont.textContent = '';
+  if (!lista.ok) cont.textContent = 'Asuna está desconectada. Se muestran los bloqueos guardados para recuperación.';
   if (!estado.ok) cont.textContent = estado.d.error || 'No se pudo consultar el estado de los sub-bots.';
   if (!grupos.size && estado.ok) cont.textContent = lista.ok ? 'Sin grupos para mostrar.' : 'Ningún grupo tiene #subbotoff activo.';
   grupos.forEach(function(g){
@@ -366,9 +367,18 @@ function avatar(c,grande){
   var img=f?'<img src="'+esc(f)+'" onerror="this.remove()">':'';
   return '<div class="ava'+(grande?' big':'')+'" style="background:'+colorAva(c.jid)+'">'+(c.esGrupo?'👥':esc(inicial(c.nombre)))+img+'</div>';
 }
+let consultaGruposChats, proximaConsultaGrupos = 0;
+function gruposActualesChats(){
+  if (!consultaGruposChats || Date.now() >= proximaConsultaGrupos){
+    proximaConsultaGrupos = Date.now() + 30000;
+    consultaGruposChats = api('/api/grupos').then(r => new Set(r.ok ? r.d.grupos.map(g => g.jid) : []));
+  }
+  return consultaGruposChats;
+}
 async function cargarChats(){
   var r=await api('/api/chats'); if(!r.ok)return;
-  CHATS=r.d.chats;
+  const miembros = await gruposActualesChats();
+  CHATS=r.d.chats.filter(c => /@(s\.whatsapp\.net|lid)$/.test(c.jid) || miembros.has(c.jid));
   if(!primeraCargaChats){ CHATS.forEach(function(c){ if(ULTIMOS[c.jid] && c.ultimoTs>ULTIMOS[c.jid] && c.ultimo.indexOf('Tú: ')!==0) notificar(c); }); }
   CHATS.forEach(function(c){ ULTIMOS[c.jid]=c.ultimoTs; }); primeraCargaChats=false;
   pintarChats();
@@ -526,24 +536,29 @@ if('serviceWorker' in navigator && location.protocol==='https:'){ navigator.serv
     }, 30000);
   }
   boton.onclick = actualizar;
-  async function comprobar(){
+  const manual = document.getElementById('buscarVersion');
+  const estado = document.getElementById('estadoVersion');
+  if (manual) manual.onclick = () => destino ? actualizar() : comprobar(true);
+  async function comprobar(pedido){
     if (consultando || document.hidden || destino) return;
     consultando = true;
+    if (manual) manual.disabled = true;
+    if (pedido === true) estado.textContent = 'Buscando actualización…';
     try {
       const url = new URL('index.html', location.href);
       url.searchParams.set('comprobar', Date.now());
       const r = await fetch(url, {cache:'no-store', signal:AbortSignal.timeout(12000)});
-      if (!r.ok) return;
+      if (!r.ok) throw new Error();
       const pagina = new DOMParser().parseFromString(await r.text(), 'text/html');
       const src = pagina.querySelector('script[src^="app.js?"]')?.getAttribute('src');
-      if (!src) return;
+      if (!src) throw new Error();
       const nueva = new URL(src, url);
-      if (nueva.search === version) return;
+      if (nueva.search === version) { if (pedido === true) estado.textContent = 'Ya tienes la última versión.'; return; }
       destino = nueva.searchParams.get('v');
       if (!destino) return;
       aviso.hidden = false;
       programar();
-    } catch {} finally { consultando = false; }
+    } catch { if (pedido === true) estado.textContent = 'No se pudo comprobar la versión. Intenta de nuevo.'; } finally { consultando = false; if (manual) manual.disabled = false; }
   }
   for (const evento of ['pointerdown','keydown','focusout']) document.addEventListener(evento, programar, {passive:true});
   document.addEventListener('visibilitychange', function(){ programar(); comprobar(); });
