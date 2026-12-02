@@ -520,7 +520,7 @@ async function instalar(){
 }
 // ⬆️ Aviso "Actualizar app" — SOLO para cambios del APK en sí (el contenido ya se actualiza solo).
 // 👉 Sube APK_VERSION cada vez que cambie algo NATIVO del APK (apk.yml), NO por cambios de la página.
-var APK_VERSION=3, URL_APK='https://github.com/johandavidperez33-cmd/asuna-control/releases/download/apk/AsunaControl.apk';
+var APK_VERSION=4, URL_APK='https://github.com/johandavidperez33-cmd/asuna-control/releases/download/apk/AsunaControl.apk';
 // La versión del APK instalado viene en la dirección (?apk=N), que pone el propio APK. Si no hay, es viejo/navegador.
 function apkInstalado(){ try{ return Number(new URLSearchParams(location.search).get('apk'))||0; }catch(e){ return 0; } }
 function revisarActualizacion(){
@@ -601,15 +601,49 @@ async function claveDispositivo(id, sal){
   return crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt','decrypt']);
 }
 
+const biometriaAndroid = window.AsunaBiometria;
+let solicitudAndroid;
+if (biometriaAndroid) {
+  biometriaAndroid.onmessage = evento => {
+    if (!solicitudAndroid) return;
+    const resolver = solicitudAndroid;
+    solicitudAndroid = null;
+    resolver(JSON.parse(evento.data));
+  };
+}
+async function pedirBiometria(accion, clave){
+  if (solicitudAndroid) return {error:'La verificación anterior sigue en curso.'};
+  return new Promise((resolver, rechazar) => {
+    solicitudAndroid = resolver;
+    try { biometriaAndroid.postMessage(JSON.stringify({accion, clave})); }
+    catch(e) { solicitudAndroid = null; rechazar(e); }
+  });
+}
+let huellaAndroidGuardada = false;
+
 async function accesoConHuella(){
   const boton = document.getElementById('huella');
-  let registro = localStorage.getItem(accesoDispositivo);
+  const registro = biometriaAndroid ? huellaAndroidGuardada : localStorage.getItem(accesoDispositivo);
   const campo = document.getElementById('clave');
   if (!registro && !campo.value) { vista('mLogin','Para activar la huella escribe la clave del panel una vez.',false); campo.focus(); return; }
   boton.disabled = true;
   try {
     let respuesta;
-    if (registro) {
+    if (biometriaAndroid) {
+      if (registro) {
+        const huella = await pedirBiometria('entrar');
+        if (huella.estado === 401) await olvidarHuella();
+        if (!huella.token) { vista('mLogin',huella.error,false); return; }
+        respuesta = {ok:true,d:{token:huella.token}};
+      } else {
+        const clave = campo.value;
+        respuesta = await api('/api/login','POST',{clave});
+        if (respuesta.ok && respuesta.d.token) {
+          const huella = await pedirBiometria('activar', clave);
+          if (!huella.ok) { vista('mLogin',huella.error,false); return; }
+        }
+      }
+    } else if (registro) {
       const datos = JSON.parse(registro);
       const llave = await claveDispositivo(datos.id, decodificar(datos.sal));
       const claro = await crypto.subtle.decrypt({name:'AES-GCM',iv:decodificar(datos.iv)}, llave, decodificar(datos.cifrado));
@@ -637,12 +671,28 @@ async function accesoConHuella(){
     T = respuesta.d.token; localStorage.setItem('panel_token',T); campo.value=''; mostrarApp();
   } catch(e) {
     vista('mLogin',e.name==='NotAllowedError'?'Confirmación cancelada o no disponible. Puedes entrar con tu clave.':'Este acceso no está disponible aquí. Puedes entrar con tu clave o configurarlo en Chrome.',false);
-  } finally { boton.disabled = false; }
+  } finally { await prepararHuella(); boton.disabled = false; }
 }
-function olvidarHuella(){ localStorage.removeItem(accesoDispositivo); prepararHuella(); }
+async function olvidarHuella(){
+  if (biometriaAndroid) {
+    const resultado = await pedirBiometria('quitar');
+    if (!resultado.ok) { vista('mLogin',resultado.error,false); return; }
+  } else {
+    localStorage.removeItem(accesoDispositivo);
+  }
+  await prepararHuella();
+}
 async function prepararHuella(){
   const boton = document.getElementById('huella');
   if (!boton) return;
+  if (biometriaAndroid) {
+    const estado = await pedirBiometria('estado');
+    huellaAndroidGuardada = !!estado.guardado;
+    boton.hidden = !estado.disponible;
+    boton.textContent = huellaAndroidGuardada ? 'Entrar con huella' : 'Activar huella en este dispositivo';
+    document.getElementById('olvidarHuella').hidden = !huellaAndroidGuardada;
+    return;
+  }
   const guardado = !!localStorage.getItem(accesoDispositivo);
   document.getElementById('olvidarHuella').hidden = !guardado;
   boton.textContent = guardado ? 'Entrar con huella' : 'Activar huella en este dispositivo';

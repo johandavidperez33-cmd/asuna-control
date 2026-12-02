@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.webkit.DownloadListener;
 import android.webkit.PermissionRequest;
@@ -15,12 +16,19 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-// App WebView pura: carga la página de Asuna Control a pantalla completa (sin barra de navegador).
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+
+import java.util.Collections;
+
+// App WebView: carga la página de Asuna Control a pantalla completa (sin barra de navegador).
 public class MainActivity extends Activity {
 
     private WebView web;
-    private static final String SITE = "https://johandavidperez33-cmd.github.io/asuna-control/";
-    private static final String URL = SITE + "?apk=3";
+    private PanelBiometria biometria;
+    private static final String ORIGEN = "https://johandavidperez33-cmd.github.io";
+    private static final String SITE = ORIGEN + "/asuna-control/";
+    private static final String URL = SITE + "?apk=4";
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -67,8 +75,26 @@ public class MainActivity extends Activity {
             }
         });
 
+        if (Build.VERSION.SDK_INT >= 28
+                && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            biometria = new PanelBiometria(this);
+            WebViewCompat.addWebMessageListener(web, "AsunaBiometria", Collections.singleton(ORIGEN),
+                    (vista, mensaje, origen, principal, respuesta) -> {
+                        if (principal && vista.getUrl() != null && vista.getUrl().startsWith(SITE)
+                                && mensaje.getData() != null) {
+                            biometria.recibir(mensaje.getData(), respuesta);
+                        }
+                    });
+        }
+
         setContentView(web);
-        if (state == null) web.loadUrl(URL);
+        web.loadUrl(URL);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (Build.VERSION.SDK_INT >= 28 && biometria != null) biometria.cancelar();
+        super.onDestroy();
     }
 
     @Override
