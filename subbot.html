@@ -74,7 +74,7 @@ a.boton.verde{background:linear-gradient(135deg,#1fae67,#0b5e37);box-shadow:0 6p
       <div class="d">Comparte este link con <b id="metaTxt">5</b> amigos o grupos de WhatsApp. Cada vez, envíalo y vuelve aquí.</div>
       <div class="barra"><i id="barraC"></i></div>
       <div class="d" id="textoC">0 de 5 compartidos</div>
-      <button id="btnCompartir" onclick="compartir()">📤 Compartir en WhatsApp</button>
+      <button id="btnCompartir" onclick="compartir()" disabled>📤 Compartir en WhatsApp</button>
     </div>
     <div class="candado" id="candadoC"><span>🔒</span>Primero sigue el canal</div>
   </div>
@@ -86,8 +86,8 @@ a.boton.verde{background:linear-gradient(135deg,#1fae67,#0b5e37);box-shadow:0 6p
 
       <div id="zonaCodigo" class="oculto">
         <div class="d">Escribe tu número con código de país, sin + ni espacios.</div>
-        <input id="numero" inputmode="numeric" autocomplete="tel" placeholder="Ej: 573001234567" maxlength="16">
-        <button id="btnCodigo" onclick="pedirCodigo()">🔑 Generar mi código</button>
+        <input id="numero" inputmode="numeric" autocomplete="tel" placeholder="Ej: 573001234567" maxlength="16" disabled>
+        <button id="btnCodigo" onclick="pedirCodigo()" disabled>🔑 Generar mi código</button>
         <div id="resultado" class="oculto">
           <div class="codigo" id="codigo">----</div>
           <button class="sec" onclick="copiar()">📋 Copiar código</button>
@@ -116,15 +116,35 @@ a.boton.verde{background:linear-gradient(135deg,#1fae67,#0b5e37);box-shadow:0 6p
 <script>
 // Dirección del bot (la misma que usa Asuna Control)
 var API = 'https://panel.64-205-78-51.sslip.io';
-var ESPERA = 10;              // segundos de "verificación" después de volver del canal
+var ESPERA = 11;              // segundos de "verificación" después de volver del canal
 var META = 5;                 // veces que hay que compartir la página antes del código
 var LINK = 'https://johandavidperez33-cmd.github.io/asuna-control/subbot.html';
 var MENSAJE = '🌹 ¡Consigue tu sub-bot de *Asuna Bot* gratis! Entra aquí 👉 ' + LINK;
-var compartidos = parseInt(localStorage.getItem('asuna_compartidos') || '0', 10) || 0;
+var compartidos = 0;          // lo cuenta el BOT (no se puede inventar desde el celular)
+var pase = localStorage.getItem('asuna_pase') || '';
 var compartiendo = null;      // cuándo salió a compartir (para contar al volver)
 var datos = null, salioAlCanal = false, contando = false;
 var $ = function (id) { return document.getElementById(id); };
 
+async function llamar(ruta, cuerpo) {
+  var r = await fetch(API + ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo || {}), signal: AbortSignal.timeout(15000) });
+  var j = {}; try { j = await r.json(); } catch (e) {}
+  return { status: r.status, ok: r.ok, datos: j };
+}
+// 🎟️ Pase del bot: el bot anota cada paso y solo da el código si se hicieron todos
+async function pedirPase() {
+  var r = await llamar('/api/publico/subbot/pase');
+  if (!r.ok || !r.datos.pase) throw new Error(r.datos.error || 'No pude empezar.');
+  pase = r.datos.pase; localStorage.setItem('asuna_pase', pase);
+  localStorage.removeItem('asuna_canal_ok');
+}
+async function marcar(paso) {
+  var r = await llamar('/api/publico/subbot/paso', { pase: pase, paso: paso });
+  if (r.status === 410) { await pedirPase(); throw new Error('Tu sesión venció: empieza otra vez desde el paso 1.'); }
+  if (!r.ok) throw new Error(r.datos.error || 'No pude guardar el paso.');
+  compartidos = r.datos.compartidos || 0;
+  return r.datos;
+}
 function aviso(texto, tipo) { var a = $('aviso'); a.className = 'msg ' + (tipo || 'err'); a.textContent = texto; }
 
 // 🌸 Pétalos decorativos
@@ -151,6 +171,12 @@ async function cargar() {
     return;
   }
   if (!datos.canal) { $('btnCanal').textContent = '📢 Canal no disponible'; $('btnCanal').disabled = true; }
+  if (datos.meta) META = datos.meta;
+  // Recupera la sesión guardada (si el bot la sigue teniendo) o pide una nueva
+  try {
+    if (pase && localStorage.getItem('asuna_canal_ok') === datos.canal) await marcar('canal');
+    else await pedirPase();
+  } catch (e) { try { await pedirPase(); } catch (e2) { aviso('😿 ' + e2.message); $('btnCanal').disabled = true; return; } }
   if (datos.codigo) $('zonaCodigo').classList.remove('oculto');
   if (datos.grupo) { $('zonaGrupo').classList.remove('oculto'); $('btnGrupo').href = datos.grupo; }
   if (datos.codigo && datos.grupo) $('separador').classList.remove('oculto');
@@ -185,6 +211,7 @@ document.addEventListener('visibilitychange', function () {
 
 function contar() {
   contando = true;
+  marcar('canal').catch(function (e) { aviso('⚠️ ' + e.message); });
   var t = 0;
   var reloj = setInterval(function () {
     t += 0.25;
@@ -200,7 +227,7 @@ function desbloquear() {
   $('textoEspera').textContent = '✅ ¡Gracias por seguir el canal!';
   $('num1').classList.add('listo'); $('num1').textContent = '✓';
   $('tarjeta2').classList.add('abierto'); // (el paso 1 ya está hecho)
-  $('tarjetaC').classList.remove('bloqueado'); $('candadoC').classList.add('oculto');
+  $('tarjetaC').classList.remove('bloqueado'); $('candadoC').classList.add('oculto'); $('btnCompartir').disabled = false;
   pintarCompartidos();
 }
 
@@ -213,10 +240,11 @@ function pintarCompartidos() {
     $('numC').classList.add('listo'); $('numC').textContent = '✓';
     $('btnCompartir').textContent = '📤 Compartir otra vez (opcional)';
     $('tarjeta2').classList.remove('bloqueado'); $('candado').classList.add('oculto');
+    $('numero').disabled = false; $('btnCodigo').disabled = false;
   }
 }
-function sumarCompartido() {
-  compartidos++; localStorage.setItem('asuna_compartidos', String(compartidos));
+async function sumarCompartido() {
+  try { await marcar('compartir'); } catch (e) { aviso('⚠️ ' + e.message); pintarCompartidos(); return; }
   if (compartidos < META) aviso('📤 ¡Listo! Llevas ' + compartidos + ' de ' + META + '. Compártelo con otra persona o grupo.', 'ok');
   else aviso('🎉 ¡Gracias por compartir! Ya puedes pedir tu sub-bot.', 'ok');
   pintarCompartidos();
@@ -235,12 +263,13 @@ function compartir() {
 }
 
 async function pedirCodigo() {
+  if (compartidos < META) { aviso('🔒 Primero sigue el canal y comparte la página ' + META + ' veces.'); return; }
   var n = $('numero').value.replace(/\D/g, '');
   if (n.length < 10 || n.length > 15) { aviso('📱 Escribe tu número con código de país, sin + ni espacios. Ej: 573001234567'); return; }
   var b = $('btnCodigo'); b.disabled = true; b.textContent = '⏳ Generando tu código…';
   $('aviso').className = 'msg';
   try {
-    var r = await fetch(API + '/api/publico/subbot/codigo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ numero: n }), signal: AbortSignal.timeout(70000) });
+    var r = await fetch(API + '/api/publico/subbot/codigo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ numero: n, pase: pase }), signal: AbortSignal.timeout(70000) });
     var j = await r.json();
     if (!r.ok || !j.codigo) throw new Error(j.error || 'No se pudo generar el código.');
     $('codigo').textContent = j.codigo;
