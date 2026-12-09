@@ -52,7 +52,7 @@ a.boton.verde{background:linear-gradient(135deg,#1fae67,#0b5e37);box-shadow:0 6p
   <div class="sign"><div class="crown">👑</div><div class="neon">ASUNA BOT<small>SUB-BOT GRATIS</small></div></div>
   <div class="loginfoto"></div>
   <h1 style="text-align:center">Consigue tu sub-bot</h1>
-  <div class="sub" style="text-align:center">Sigue el canal oficial y desbloquea tu acceso en 2 pasos.</div>
+  <div class="sub" style="text-align:center">Sigue el canal, comparte la página y desbloquea tu acceso en 3 pasos.</div>
 
   <div class="msg" id="aviso"></div>
 
@@ -67,10 +67,22 @@ a.boton.verde{background:linear-gradient(135deg,#1fae67,#0b5e37);box-shadow:0 6p
     </div>
   </div>
 
-  <!-- PASO 2 -->
+  <!-- PASO 2: compartir -->
+  <div class="card ancho bloqueado" id="tarjetaC">
+    <div class="contenido">
+      <div class="paso"><div class="num" id="numC">2</div><b>Comparte la página</b></div>
+      <div class="d">Comparte este link con <b id="metaTxt">5</b> amigos o grupos de WhatsApp. Cada vez, envíalo y vuelve aquí.</div>
+      <div class="barra"><i id="barraC"></i></div>
+      <div class="d" id="textoC">0 de 5 compartidos</div>
+      <button id="btnCompartir" onclick="compartir()">📤 Compartir en WhatsApp</button>
+    </div>
+    <div class="candado" id="candadoC"><span>🔒</span>Primero sigue el canal</div>
+  </div>
+
+  <!-- PASO 3 -->
   <div class="card ancho bloqueado" id="tarjeta2">
     <div class="contenido">
-      <div class="paso"><div class="num" id="num2">2</div><b>Tu sub-bot</b></div>
+      <div class="paso"><div class="num" id="num2">3</div><b>Tu sub-bot</b></div>
 
       <div id="zonaCodigo" class="oculto">
         <div class="d">Escribe tu número con código de país, sin + ni espacios.</div>
@@ -95,7 +107,7 @@ a.boton.verde{background:linear-gradient(135deg,#1fae67,#0b5e37);box-shadow:0 6p
         <a class="boton verde" id="btnGrupo" href="#" target="_blank" rel="noopener">👥 Entrar al grupo</a>
       </div>
     </div>
-    <div class="candado" id="candado"><span>🔒</span>Primero sigue el canal</div>
+    <div class="candado" id="candado"><span>🔒</span>Primero sigue el canal y comparte la página</div>
   </div>
 
   <div class="pie">🌹 ASUNA BOT · Hecho con amor para la comunidad</div>
@@ -105,6 +117,11 @@ a.boton.verde{background:linear-gradient(135deg,#1fae67,#0b5e37);box-shadow:0 6p
 // Dirección del bot (la misma que usa Asuna Control)
 var API = 'https://panel.64-205-78-51.sslip.io';
 var ESPERA = 10;              // segundos de "verificación" después de volver del canal
+var META = 5;                 // veces que hay que compartir la página antes del código
+var LINK = 'https://johandavidperez33-cmd.github.io/asuna-control/subbot.html';
+var MENSAJE = '🌹 ¡Consigue tu sub-bot de *Asuna Bot* gratis! Entra aquí 👉 ' + LINK;
+var compartidos = parseInt(localStorage.getItem('asuna_compartidos') || '0', 10) || 0;
+var compartiendo = null;      // cuándo salió a compartir (para contar al volver)
 var datos = null, salioAlCanal = false, contando = false;
 var $ = function (id) { return document.getElementById(id); };
 
@@ -139,6 +156,7 @@ async function cargar() {
   if (datos.codigo && datos.grupo) $('separador').classList.remove('oculto');
   if (!datos.codigo && !datos.grupo) aviso('⚠️ Por ahora no hay forma de pedir sub-bot aquí. Vuelve más tarde.');
   // Si ya siguió el canal antes (en este celular), el paso 2 queda abierto
+  $('metaTxt').textContent = META;
   if (localStorage.getItem('asuna_canal_ok') === datos.canal && datos.canal) desbloquear();
 }
 
@@ -155,7 +173,13 @@ function irAlCanal() {
 
 // Al volver del canal empieza la "verificación"
 document.addEventListener('visibilitychange', function () {
-  if (document.hidden) { salioAlCanal = true; return; }
+  if (document.hidden) { salioAlCanal = true; if (compartiendo) compartiendo.salio = Date.now(); return; }
+  // 📤 Volvió de WhatsApp después de compartir: cuenta si estuvo fuera al menos 3 s
+  if (compartiendo && compartiendo.salio) {
+    var fuera = Date.now() - compartiendo.salio; compartiendo = null;
+    if (fuera >= 3000) sumarCompartido(); else aviso('📤 Envía el link en WhatsApp antes de volver.');
+    return;
+  }
   if (salioAlCanal && !contando && !$('tarjeta2').classList.contains('abierto')) contar();
 });
 
@@ -175,8 +199,39 @@ function desbloquear() {
   $('esperando').classList.remove('oculto');
   $('textoEspera').textContent = '✅ ¡Gracias por seguir el canal!';
   $('num1').classList.add('listo'); $('num1').textContent = '✓';
-  $('tarjeta2').classList.remove('bloqueado'); $('tarjeta2').classList.add('abierto');
-  $('candado').classList.add('oculto');
+  $('tarjeta2').classList.add('abierto'); // (el paso 1 ya está hecho)
+  $('tarjetaC').classList.remove('bloqueado'); $('candadoC').classList.add('oculto');
+  pintarCompartidos();
+}
+
+// 📤 PASO 2: compartir la página META veces (WhatsApp no deja comprobar el envío: se cuenta al volver)
+function pintarCompartidos() {
+  var n = Math.min(compartidos, META);
+  $('barraC').style.width = (n / META * 100) + '%';
+  $('textoC').textContent = n >= META ? '✅ ¡Gracias por compartir!' : n + ' de ' + META + ' compartidos';
+  if (n >= META) {
+    $('numC').classList.add('listo'); $('numC').textContent = '✓';
+    $('btnCompartir').textContent = '📤 Compartir otra vez (opcional)';
+    $('tarjeta2').classList.remove('bloqueado'); $('candado').classList.add('oculto');
+  }
+}
+function sumarCompartido() {
+  compartidos++; localStorage.setItem('asuna_compartidos', String(compartidos));
+  if (compartidos < META) aviso('📤 ¡Listo! Llevas ' + compartidos + ' de ' + META + '. Compártelo con otra persona o grupo.', 'ok');
+  else aviso('🎉 ¡Gracias por compartir! Ya puedes pedir tu sub-bot.', 'ok');
+  pintarCompartidos();
+}
+function compartir() {
+  $('aviso').className = 'msg';
+  // En celulares con "compartir" nativo, solo cuenta si de verdad se envió (si cancela, no cuenta)
+  if (navigator.share) {
+    navigator.share({ text: MENSAJE }).then(sumarCompartido, function () { aviso('📤 No se compartió. Inténtalo otra vez.'); });
+    return;
+  }
+  compartiendo = { salio: 0 };
+  window.open('https://wa.me/?text=' + encodeURIComponent(MENSAJE), '_blank', 'noopener');
+  // En PC (sin cambiar de app) se cuenta tras unos segundos
+  setTimeout(function () { if (compartiendo && !compartiendo.salio) { compartiendo = null; sumarCompartido(); } }, 6000);
 }
 
 async function pedirCodigo() {
