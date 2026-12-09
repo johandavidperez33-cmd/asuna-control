@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asuna Bot · Sub-bot gratis</title>
+<meta name="description" content="Sigue el canal de Asuna y consigue tu sub-bot.">
+<meta name="theme-color" content="#0a0405">
+<meta property="og:title" content="🌹 Asuna Bot · Consigue tu sub-bot">
+<meta property="og:description" content="Sigue el canal y vincula tu propio sub-bot de Asuna.">
+<meta property="og:image" content="https://johandavidperez33-cmd.github.io/asuna-control/asuna-subbot.jpg">
+<link rel="icon" type="image/png" href="icono.png">
+<link rel="apple-touch-icon" href="icono.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Audiowide&family=Monoton&family=Chakra+Petch:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Audiowide&family=Monoton&family=Chakra+Petch:wght@500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="style.css?v=19">
+<style>
+/* Página pública para pedir sub-bot: mismo tema que Asuna Control */
+/* 🌹 Fondo con la foto de Asuna (en vez de la foto de la app) */
+.bg{background-image:url('asuna-subbot.jpg');background-position:center 20%;filter:brightness(.95) saturate(1.1)}
+.bgfade{background:linear-gradient(180deg,rgba(10,4,5,.25),rgba(10,4,5,.55) 40%,rgba(10,4,5,.88) 100%)}
+.loginfoto{background-image:url('asuna-subbot.jpg');background-position:center 25%;background-size:160%}
+.wrap{max-width:480px}
+.paso{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.num{flex:0 0 30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:'Chakra Petch';font-weight:700;background:rgba(228,19,60,.15);border:1px solid var(--borde);color:var(--rojosoft)}
+.num.listo{background:rgba(93,255,168,.15);border-color:rgba(93,255,168,.5);color:var(--verde)}
+.paso b{font-family:'Chakra Petch';letter-spacing:2px;font-size:13px;color:#fff;text-transform:uppercase}
+.card+.card{margin-top:14px}
+.bloqueado{position:relative}
+.bloqueado .contenido{filter:blur(2px) grayscale(.6);opacity:.4;pointer-events:none;user-select:none}
+.candado{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-family:'Chakra Petch';color:var(--rojosoft);text-align:center;padding:20px}
+.candado span{font-size:30px;filter:drop-shadow(0 0 10px var(--rojo))}
+.barra{height:6px;border-radius:3px;background:rgba(228,19,60,.12);overflow:hidden;margin:12px 0 4px;border:1px solid var(--borde)}
+.barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e4133c,#ff8a9c);box-shadow:0 0 10px var(--rojo);transition:width .25s linear}
+a.boton{display:block;text-align:center;text-decoration:none;font-family:'Chakra Petch';background:linear-gradient(135deg,#e4133c,#8a0a22);color:#fff;border-radius:7px;padding:13px 16px;font-size:14px;font-weight:700;margin-top:7px;letter-spacing:.6px;box-shadow:0 6px 18px rgba(228,19,60,.4),inset 0 1px 0 rgba(255,255,255,.18)}
+a.boton.verde{background:linear-gradient(135deg,#1fae67,#0b5e37);box-shadow:0 6px 18px rgba(31,174,103,.35)}
+.codigo{font-family:'Audiowide';font-size:34px;letter-spacing:6px;text-align:center;color:#fff;margin:12px 0 4px;text-shadow:0 0 10px var(--rojo),0 0 24px var(--rojo)}
+.pasos{margin:12px 0 0;padding-left:20px;color:var(--suave);font-size:13px;line-height:1.6}
+.pasos b{color:var(--texto)}
+.o{display:flex;align-items:center;gap:10px;color:var(--suave);font-size:12px;margin:14px 0 6px;font-family:'Chakra Petch';letter-spacing:2px}
+.o::before,.o::after{content:"";flex:1;height:1px;background:var(--borde)}
+.pie{text-align:center;color:var(--suave);font-size:11px;margin-top:18px;letter-spacing:1px}
+.petalo{position:fixed;top:-20px;width:10px;height:7px;border-radius:60% 0 60% 0;background:#ff6a82;opacity:.55;z-index:0;pointer-events:none;animation:caer linear infinite}
+@keyframes caer{to{transform:translate(60px,110vh) rotate(540deg)}}
+</style>
+</head>
+<body>
+<div class="bg"></div><div class="bgfade"></div><div class="scan"></div>
+<div class="wrap">
+  <div class="sign"><div class="crown">👑</div><div class="neon">ASUNA BOT<small>SUB-BOT GRATIS</small></div></div>
+  <div class="loginfoto"></div>
+  <h1 style="text-align:center">Consigue tu sub-bot</h1>
+  <div class="sub" style="text-align:center">Sigue el canal, comparte la página y desbloquea tu acceso en 3 pasos.</div>
+
+  <div class="msg" id="aviso"></div>
+
+  <!-- PASO 1 -->
+  <div class="card ancho" id="tarjeta1">
+    <div class="paso"><div class="num" id="num1">1</div><b>Sigue el canal</b></div>
+    <div class="d">Toca el botón, sigue el canal de Asuna en WhatsApp y vuelve a esta página.</div>
+    <button id="btnCanal" onclick="irAlCanal()">📢 Seguir el canal</button>
+    <div id="esperando" class="oculto">
+      <div class="barra"><i id="barra"></i></div>
+      <div class="d" id="textoEspera">Verificando…</div>
+    </div>
+  </div>
+
+  <!-- PASO 2: compartir -->
+  <div class="card ancho bloqueado" id="tarjetaC">
+    <div class="contenido">
+      <div class="paso"><div class="num" id="numC">2</div><b>Comparte la página</b></div>
+      <div class="d">Comparte este link con <b id="metaTxt">5</b> amigos o grupos de WhatsApp. Cada vez, envíalo y vuelve aquí.</div>
+      <div class="barra"><i id="barraC"></i></div>
+      <div class="d" id="textoC">0 de 5 compartidos</div>
+      <button id="btnCompartir" onclick="compartir()" disabled>📤 Compartir en WhatsApp</button>
+    </div>
+    <div class="candado" id="candadoC"><span>🔒</span>Primero sigue el canal</div>
+  </div>
+
+  <!-- PASO 3 -->
+  <div class="card ancho bloqueado" id="tarjeta2">
+    <div class="contenido">
+      <div class="paso"><div class="num" id="num2">3</div><b>Tu sub-bot</b></div>
+
+      <div id="zonaCodigo" class="oculto">
+        <div class="d">Escribe tu número con código de país, sin + ni espacios.</div>
+        <input id="numero" inputmode="numeric" autocomplete="tel" placeholder="Ej: 573001234567" maxlength="16" disabled>
+        <button id="btnCodigo" onclick="pedirCodigo()" disabled>🔑 Generar mi código</button>
+        <div id="resultado" class="oculto">
+          <div class="codigo" id="codigo">----</div>
+          <button class="sec" onclick="copiar()">📋 Copiar código</button>
+          <ol class="pasos">
+            <li>Abre <b>WhatsApp</b> en el número que escribiste.</li>
+            <li>Ve a <b>⋮ → Dispositivos vinculados → Vincular un dispositivo</b>.</li>
+            <li>Toca <b>Vincular con número de teléfono</b> y escribe el código.</li>
+          </ol>
+          <div class="d" style="margin-top:8px">⏳ Tienes <b>3 minutos</b> para escribirlo.</div>
+        </div>
+      </div>
+
+      <div id="separador" class="o oculto">O</div>
+
+      <div id="zonaGrupo" class="oculto">
+        <div class="d">Entra al grupo oficial y escribe <b>#code</b> para pedir tu sub-bot.</div>
+        <a class="boton verde" id="btnGrupo" href="#" target="_blank" rel="noopener">👥 Entrar al grupo</a>
+      </div>
+    </div>
+    <div class="candado" id="candado"><span>🔒</span>Primero sigue el canal y comparte la página</div>
+  </div>
+
+  <div class="pie">🌹 ASUNA BOT · Hecho con amor para la comunidad</div>
+</div>
+
+<script>
+// Dirección del bot (la misma que usa Asuna Control)
+var API = 'https://panel.64-205-78-51.sslip.io';
+var ESPERA = 11;              // segundos de "verificación" después de volver del canal
+var META = 5;                 // veces que hay que compartir la página antes del código
+var LINK = 'https://johandavidperez33-cmd.github.io/asuna-control/subbot.html';
+var MENSAJE = '🌹 ¡Consigue tu sub-bot de *Asuna Bot* gratis! Entra aquí 👉 ' + LINK;
+var compartidos = 0;          // lo cuenta el BOT (no se puede inventar desde el celular)
+var pase = localStorage.getItem('asuna_pase') || '';
+var compartiendo = null;      // cuándo salió a compartir (para contar al volver)
+var datos = null, salioAlCanal = false, contando = false;
+var $ = function (id) { return document.getElementById(id); };
+
+async function llamar(ruta, cuerpo) {
+  var r = await fetch(API + ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo || {}), signal: AbortSignal.timeout(15000) });
+  var j = {}; try { j = await r.json(); } catch (e) {}
+  return { status: r.status, ok: r.ok, datos: j };
+}
+// 🎟️ Pase del bot: el bot anota cada paso y solo da el código si se hicieron todos
+async function pedirPase() {
+  var r = await llamar('/api/publico/subbot/pase');
+  if (!r.ok || !r.datos.pase) throw new Error(r.datos.error || 'No pude empezar.');
+  pase = r.datos.pase; localStorage.setItem('asuna_pase', pase);
+  localStorage.removeItem('asuna_canal_ok');
+}
+async function marcar(paso) {
+  var r = await llamar('/api/publico/subbot/paso', { pase: pase, paso: paso });
+  if (r.status === 410) { await pedirPase(); throw new Error('Tu sesión venció: empieza otra vez desde el paso 1.'); }
+  if (!r.ok) throw new Error(r.datos.error || 'No pude guardar el paso.');
+  compartidos = r.datos.compartidos || 0;
+  return r.datos;
+}
+function aviso(texto, tipo) { var a = $('aviso'); a.className = 'msg ' + (tipo || 'err'); a.textContent = texto; }
+
+// 🌸 Pétalos decorativos
+for (var i = 0; i < 14; i++) {
+  var p = document.createElement('div'); p.className = 'petalo';
+  p.style.left = (Math.random() * 100) + 'vw';
+  p.style.animationDuration = (7 + Math.random() * 7) + 's';
+  p.style.animationDelay = (-Math.random() * 12) + 's';
+  document.body.appendChild(p);
+}
+
+async function cargar() {
+  try {
+    var r = await fetch(API + '/api/publico/subbot', { cache: 'no-store', signal: AbortSignal.timeout(12000) });
+    datos = await r.json();
+  } catch (e) {
+    aviso('😿 No pude conectar con Asuna. Revisa tu internet e intenta de nuevo en un rato.');
+    $('btnCanal').disabled = true;
+    return;
+  }
+  if (!datos.activo) {
+    aviso('🌙 La página de sub-bots está en pausa. Vuelve más tarde.');
+    $('btnCanal').disabled = true;
+    return;
+  }
+  if (!datos.canal) { $('btnCanal').textContent = '📢 Canal no disponible'; $('btnCanal').disabled = true; }
+  if (datos.meta) META = datos.meta;
+  // Recupera la sesión guardada (si el bot la sigue teniendo) o pide una nueva
+  try {
+    if (pase && localStorage.getItem('asuna_canal_ok') === datos.canal) await marcar('canal');
+    else await pedirPase();
+  } catch (e) { try { await pedirPase(); } catch (e2) { aviso('😿 ' + e2.message); $('btnCanal').disabled = true; return; } }
+  if (datos.codigo) $('zonaCodigo').classList.remove('oculto');
+  if (datos.grupo) { $('zonaGrupo').classList.remove('oculto'); $('btnGrupo').href = datos.grupo; }
+  if (datos.codigo && datos.grupo) $('separador').classList.remove('oculto');
+  if (!datos.codigo && !datos.grupo) aviso('⚠️ Por ahora no hay forma de pedir sub-bot aquí. Vuelve más tarde.');
+  // Si ya siguió el canal antes (en este celular), el paso 2 queda abierto
+  $('metaTxt').textContent = META;
+  if (localStorage.getItem('asuna_canal_ok') === datos.canal && datos.canal) desbloquear();
+}
+
+function irAlCanal() {
+  if (!datos || !datos.canal) return;
+  salioAlCanal = false;
+  window.open(datos.canal, '_blank', 'noopener');
+  $('btnCanal').textContent = '📢 Abrir el canal otra vez';
+  $('esperando').classList.remove('oculto');
+  $('textoEspera').textContent = 'Sigue el canal en WhatsApp y vuelve aquí…';
+  // Si el navegador no cambió de app (PC), se cuenta igual tras un momento
+  setTimeout(function () { if (!salioAlCanal && !contando) contar(); }, 4000);
+}
+
+// Al volver del canal empieza la "verificación"
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) { salioAlCanal = true; if (compartiendo) compartiendo.salio = Date.now(); return; }
+  // 📤 Volvió de WhatsApp después de compartir: cuenta si estuvo fuera al menos 3 s
+  if (compartiendo && compartiendo.salio) {
+    var fuera = Date.now() - compartiendo.salio; compartiendo = null;
+    if (fuera >= 3000) sumarCompartido(); else aviso('📤 Envía el link en WhatsApp antes de volver.');
+    return;
+  }
+  if (salioAlCanal && !contando && !$('tarjeta2').classList.contains('abierto')) contar();
+});
+
+function contar() {
+  contando = true;
+  marcar('canal').catch(function (e) { aviso('⚠️ ' + e.message); });
+  var t = 0;
+  var reloj = setInterval(function () {
+    t += 0.25;
+    $('barra').style.width = Math.min(100, t / ESPERA * 100) + '%';
+    $('textoEspera').textContent = 'Verificando que sigues el canal… ' + Math.max(0, Math.ceil(ESPERA - t)) + ' s';
+    if (t >= ESPERA) { clearInterval(reloj); localStorage.setItem('asuna_canal_ok', datos.canal); desbloquear(); }
+  }, 250);
+}
+
+function desbloquear() {
+  $('barra').style.width = '100%';
+  $('esperando').classList.remove('oculto');
+  $('textoEspera').textContent = '✅ ¡Gracias por seguir el canal!';
+  $('num1').classList.add('listo'); $('num1').textContent = '✓';
+  $('tarjeta2').classList.add('abierto'); // (el paso 1 ya está hecho)
+  $('tarjetaC').classList.remove('bloqueado'); $('candadoC').classList.add('oculto'); $('btnCompartir').disabled = false;
+  pintarCompartidos();
+}
+
+// 📤 PASO 2: compartir la página META veces (WhatsApp no deja comprobar el envío: se cuenta al volver)
+function pintarCompartidos() {
+  var n = Math.min(compartidos, META);
+  $('barraC').style.width = (n / META * 100) + '%';
+  $('textoC').textContent = n >= META ? '✅ ¡Gracias por compartir!' : n + ' de ' + META + ' compartidos';
+  if (n >= META) {
+    $('numC').classList.add('listo'); $('numC').textContent = '✓';
+    $('btnCompartir').textContent = '📤 Compartir otra vez (opcional)';
+    $('tarjeta2').classList.remove('bloqueado'); $('candado').classList.add('oculto');
+    $('numero').disabled = false; $('btnCodigo').disabled = false;
+  }
+}
+async function sumarCompartido() {
+  try { await marcar('compartir'); } catch (e) { aviso('⚠️ ' + e.message); pintarCompartidos(); return; }
+  if (compartidos < META) aviso('📤 ¡Listo! Llevas ' + compartidos + ' de ' + META + '. Compártelo con otra persona o grupo.', 'ok');
+  else aviso('🎉 ¡Gracias por compartir! Ya puedes pedir tu sub-bot.', 'ok');
+  pintarCompartidos();
+}
+function compartir() {
+  $('aviso').className = 'msg';
+  // En celulares con "compartir" nativo, solo cuenta si de verdad se envió (si cancela, no cuenta)
+  if (navigator.share) {
+    navigator.share({ text: MENSAJE }).then(sumarCompartido, function () { aviso('📤 No se compartió. Inténtalo otra vez.'); });
+    return;
+  }
+  compartiendo = { salio: 0 };
+  window.open('https://wa.me/?text=' + encodeURIComponent(MENSAJE), '_blank', 'noopener');
+  // En PC (sin cambiar de app) se cuenta tras unos segundos
+  setTimeout(function () { if (compartiendo && !compartiendo.salio) { compartiendo = null; sumarCompartido(); } }, 6000);
+}
+
+async function pedirCodigo() {
+  if (compartidos < META) { aviso('🔒 Primero sigue el canal y comparte la página ' + META + ' veces.'); return; }
+  var n = $('numero').value.replace(/\D/g, '');
+  if (n.length < 10 || n.length > 15) { aviso('📱 Escribe tu número con código de país, sin + ni espacios. Ej: 573001234567'); return; }
+  var b = $('btnCodigo'); b.disabled = true; b.textContent = '⏳ Generando tu código…';
+  $('aviso').className = 'msg';
+  try {
+    var r = await fetch(API + '/api/publico/subbot/codigo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ numero: n, pase: pase }), signal: AbortSignal.timeout(70000) });
+    var j = await r.json();
+    if (!r.ok || !j.codigo) throw new Error(j.error || 'No se pudo generar el código.');
+    $('codigo').textContent = j.codigo;
+    $('resultado').classList.remove('oculto');
+    $('num2').classList.add('listo'); $('num2').textContent = '✓';
+    aviso('✅ ¡Código listo! Escríbelo en WhatsApp antes de 3 minutos.', 'ok');
+  } catch (e) {
+    aviso('❌ ' + (e.name === 'TimeoutError' ? 'Asuna tardó mucho. Intenta de nuevo.' : e.message));
+  }
+  b.disabled = false; b.textContent = '🔑 Generar otro código';
+}
+
+function copiar() {
+  var c = $('codigo').textContent;
+  (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(function () { aviso('📋 Código copiado.', 'ok'); }, function () { aviso('Mantén presionado el código para copiarlo.'); });
+}
+
+cargar();
+</script>
+</body>
+</html>
