@@ -577,7 +577,7 @@ async function instalar(){
 }
 // ⬆️ Aviso "Actualizar app" — SOLO para cambios del APK en sí (el contenido ya se actualiza solo).
 // 👉 Sube APK_VERSION cada vez que cambie algo NATIVO del APK (apk.yml), NO por cambios de la página.
-var APK_VERSION=6, URL_APK='https://github.com/johandavidperez33-cmd/asuna-control/releases/download/apk/AsunaControl.apk';
+var APK_VERSION=7, URL_APK='https://github.com/johandavidperez33-cmd/asuna-control/releases/download/apk/AsunaControl.apk';
 // La versión del APK instalado viene en la dirección (?apk=N), que pone el propio APK. Si no hay, es viejo/navegador.
 function apkInstalado(){ try{ return Number(new URLSearchParams(location.search).get('apk'))||0; }catch(e){ return 0; } }
 function revisarActualizacion(){
@@ -806,11 +806,13 @@ async function cargarVideosAyudante(){
   AYV=r.d.videos||[];
   box.innerHTML=AYV.length?AYV.map(function(v,i){
     return '<div class="gitem"><div style="min-width:0"><div class="gn" style="font-size:13px">🎬 '+esc(v.tema)+(v.fabrica?' <span class="gs">(de fábrica)</span>':'')+'</div><div class="gs">'+esc(v.para||'')+(v.para?' · ':'')+mb(v.peso||0)+'</div></div>'+
-      (v.fabrica?'':'<button class="sec" style="width:auto;padding:6px 10px" onclick="borrarVideoAyudante('+i+')">🗑️</button>')+'</div>';
+      '<button class="sec" style="width:auto;padding:6px 10px" onclick="borrarVideoAyudante('+i+')">🗑️</button></div>';
   }).join(''):'<div class="d">No hay videos.</div>';
 }
 async function subirVideoAyudante(){
   var tema=(document.getElementById('ayTema').value||'').trim(); var f=(document.getElementById('ayArchivo').files||[])[0];
+  // El APK viejo (versión 6 o menos) no abre el selector de archivos: hay que actualizar la app.
+  var apk=apkInstalado(); if(apk>0 && apk<7 && !f){ vista('mAy','📲 Actualiza la app (botón "Actualizar app") para poder elegir videos.',false); return; }
   if(!tema){ vista('mAy','Escribe el tema del video.',false); return; }
   if(!f){ vista('mAy','Elige un video.',false); return; }
   if(f.size>30*1048576){ vista('mAy','El video pesa más de 30 MB.',false); return; }

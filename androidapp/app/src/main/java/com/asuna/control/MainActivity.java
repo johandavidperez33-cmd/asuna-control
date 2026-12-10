@@ -12,6 +12,7 @@ import android.provider.Settings;
 import android.widget.Toast;
 import android.webkit.DownloadListener;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -31,6 +32,8 @@ public class MainActivity extends Activity {
     private static final String ORIGEN = "https://johandavidperez33-cmd.github.io";
     private static final String SITE = ORIGEN + "/asuna-control/";
     private static final int PERMISO_INSTALAR = 2;
+    private static final int ELEGIR_ARCHIVO = 3;
+    private ValueCallback<Uri[]> archivoPendiente;
     private static final String URL = SITE + "?apk=" + BuildConfig.VERSION_CODE;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -56,6 +59,30 @@ public class MainActivity extends Activity {
                 runOnUiThread(new Runnable() {
                     public void run() { req.grant(req.getResources()); }
                 });
+            }
+
+            // Abre el selector de archivos del celular cuando la página tiene <input type="file">
+            // (por ejemplo, para subir los videos del ayudante). Sin esto, tocar el botón no hace nada.
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (archivoPendiente != null) archivoPendiente.onReceiveValue(null);
+                archivoPendiente = callback;
+                Intent elegir;
+                try {
+                    elegir = params.createIntent();
+                } catch (Exception e) {
+                    elegir = new Intent(Intent.ACTION_GET_CONTENT);
+                    elegir.addCategory(Intent.CATEGORY_OPENABLE);
+                    elegir.setType("*/*");
+                }
+                try {
+                    startActivityForResult(Intent.createChooser(elegir, "Elegir archivo"), ELEGIR_ARCHIVO);
+                } catch (android.content.ActivityNotFoundException e) {
+                    archivoPendiente = null;
+                    Toast.makeText(MainActivity.this, "No hay una app para elegir archivos.", Toast.LENGTH_LONG).show();
+                    return false;
+                }
+                return true;
             }
         });
 
@@ -136,6 +163,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int solicitud, int resultado, Intent datos) {
         super.onActivityResult(solicitud, resultado, datos);
+        if (solicitud == ELEGIR_ARCHIVO) {
+            if (archivoPendiente != null) {
+                archivoPendiente.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultado, datos));
+                archivoPendiente = null;
+            }
+            return;
+        }
         if (solicitud == PERMISO_INSTALAR && Build.VERSION.SDK_INT >= 26
                 && getPackageManager().canRequestPackageInstalls()) {
             Actualizador.iniciar(this);
