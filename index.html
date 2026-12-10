@@ -162,6 +162,16 @@
   </div>
 
   <div class="card ancho">
+    <h2>🎓 Videos del ayudante</h2>
+    <div class="d" style="margin-bottom:6px">Cuando alguien pregunta en un grupo con <b>#ayudante on</b>, el bot le explica y le manda el video del tema. Ya trae 3 videos de fábrica; puedes subir más o reemplazarlos (mismo tema).</div>
+    <div id="ayLista" style="margin-bottom:10px"></div>
+    <input id="ayTema" placeholder="Tema (ej: casino, pokemon, subbot-code)">
+    <input id="ayArchivo" type="file" accept="video/mp4,video/*">
+    <button onclick="subirVideoAyudante()">⬆️ Subir video</button>
+    <div id="mAy" class="msg"></div>
+  </div>
+
+  <div class="card ancho">
     <h2>👑 Owners</h2>
     <div class="d" style="margin-bottom:6px">El owner tiene control total del bot. Útil para dar control a un sub-bot (o recuperar si banean el principal).</div>
     <input id="oNum" placeholder="Número (ej: 573001234567)" inputmode="numeric">
@@ -234,6 +244,6 @@
   Nueva versión disponible. Se actualizará cuando dejes de usar la pantalla.
   <button type="button">Actualizar app ahora</button>
 </aside>
-<script src="app.js?v=31"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>

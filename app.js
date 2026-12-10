@@ -17,7 +17,7 @@ async function api(ruta,metodo,cuerpo){
   }
   var t0=Date.now();
   try{
-    var r = await fetch(API+ruta,{method:metodo||'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+T},body:cuerpo?JSON.stringify(cuerpo):undefined,signal:AbortSignal.timeout(ruta==='/api/responderaudio'?30000:ruta==='/api/cambiarprincipal'?70000:15000)});
+    var r = await fetch(API+ruta,{method:metodo||'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+T},body:cuerpo?JSON.stringify(cuerpo):undefined,signal:AbortSignal.timeout(ruta==='/api/ayudante/video'?180000:ruta==='/api/responderaudio'?30000:ruta==='/api/cambiarprincipal'?70000:15000)});
     LATENCIA=Date.now()-t0;
     var d = {}; try{ d = await r.json(); }catch(e){}
     if (requiereSesion && ciclo !== cicloAcceso) return {ok:false,status:0,d:{}};
@@ -44,7 +44,7 @@ async function entrar(){
   if(r.ok && r.d.token) iniciarSesion(r.d.token, ciclo);
   else vista('mLogin', r.d.error||'No se pudo entrar', false);
 }
-function mostrarApp(){ document.getElementById('login').classList.add('oculto'); document.getElementById('app').classList.remove('oculto'); cargar(); cargarChats(); cargarProgramados(); cargarOwners(); cargarSubcodigo(); cargarMaestra(); cargarApagado(); iniciarTimer();
+function mostrarApp(){ document.getElementById('login').classList.add('oculto'); document.getElementById('app').classList.remove('oculto'); cargar(); cargarChats(); cargarProgramados(); cargarOwners(); cargarSubcodigo(); cargarMaestra(); cargarApagado(); cargarVideosAyudante(); iniciarTimer();
   try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission(); }catch(e){} }
 function salir(){
   cicloAcceso++;
@@ -796,3 +796,32 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', bloquearPanel);
 window.addEventListener('pageshow', reanudarPanel);
 prepararHuella().then(reanudarPanel);
+
+// 🎓 Videos del ayudante (#ayudante): ver, subir y borrar
+var AYV=[];
+function mb(n){ return (n/1048576).toFixed(1)+' MB'; }
+async function cargarVideosAyudante(){
+  var r=await api('/api/ayudante/videos'); var box=document.getElementById('ayLista'); if(!box)return;
+  if(!r.ok){ box.innerHTML='<div class="d">No pude cargar los videos.</div>'; return; }
+  AYV=r.d.videos||[];
+  box.innerHTML=AYV.length?AYV.map(function(v,i){
+    return '<div class="gitem"><div style="min-width:0"><div class="gn" style="font-size:13px">🎬 '+esc(v.tema)+(v.fabrica?' <span class="gs">(de fábrica)</span>':'')+'</div><div class="gs">'+esc(v.para||'')+(v.para?' · ':'')+mb(v.peso||0)+'</div></div>'+
+      (v.fabrica?'':'<button class="sec" style="width:auto;padding:6px 10px" onclick="borrarVideoAyudante('+i+')">🗑️</button>')+'</div>';
+  }).join(''):'<div class="d">No hay videos.</div>';
+}
+async function subirVideoAyudante(){
+  var tema=(document.getElementById('ayTema').value||'').trim(); var f=(document.getElementById('ayArchivo').files||[])[0];
+  if(!tema){ vista('mAy','Escribe el tema del video.',false); return; }
+  if(!f){ vista('mAy','Elige un video.',false); return; }
+  if(f.size>30*1048576){ vista('mAy','El video pesa más de 30 MB.',false); return; }
+  vista('mAy','⏳ Subiendo '+mb(f.size)+'…',true);
+  var b64=await new Promise(function(ok,no){ var rd=new FileReader(); rd.onload=function(){ ok(String(rd.result).replace(/^data:[^,]*,/,'')); }; rd.onerror=no; rd.readAsDataURL(f); });
+  var r=await api('/api/ayudante/video','POST',{tema:tema,video:b64});
+  if(r.ok){ vista('mAy','✅ Video guardado para el tema '+r.d.tema,true); document.getElementById('ayTema').value=''; document.getElementById('ayArchivo').value=''; cargarVideosAyudante(); }
+  else vista('mAy',r.d.error||'No se pudo subir',false);
+}
+async function borrarVideoAyudante(i){
+  var v=AYV[i]; if(!v||!confirm('¿Borrar el video "'+v.tema+'"?'))return;
+  var r=await api('/api/ayudante/borrar','POST',{tema:v.tema});
+  if(r.ok){ vista('mAy','🗑️ Video borrado',true); cargarVideosAyudante(); } else vista('mAy',r.d.error||'No se pudo borrar',false);
+}
