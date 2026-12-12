@@ -337,7 +337,7 @@ async function guardarApagado(){
   var desde=(document.getElementById('apDesde')||{}).value||'23:00', hasta=(document.getElementById('apHasta')||{}).value||'06:00';
   var r=await api('/api/apagado','POST',{activo:APAGADO.activo,desde:desde,hasta:hasta});
   if(r.ok){ APAGADO={activo:!!r.d.activo,desde:r.d.desde,hasta:r.d.hasta};
-    vista('mApagado', APAGADO.activo?('🌙 Activado: duerme de '+APAGADO.desde+' a '+APAGADO.hasta):'☀️ Apagado nocturno desactivado', true);
+    vista('mApagado', APAGADO.activo?('🌙 Activado: se apaga a las '+APAGADO.desde+' y se prende a las '+APAGADO.hasta):'☀️ Apagado programado desactivado', true);
     var sw=document.getElementById('swApagado'); if(sw)sw.classList.toggle('on',APAGADO.activo); }
   else vista('mApagado', r.d.error||'No se pudo', false);
 }
