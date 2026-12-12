@@ -81,15 +81,10 @@ function pintarSalud(){
   var ban= peor==='ok'?'<div class="salban ok">✅ Todo funciona bien</div>':(peor==='warn'?'<div class="salban warn">🟡 Casi todo bien — revisa lo amarillo</div>':'<div class="salban bad">🔴 Hay algo que revisar</div>');
   cont.innerHTML=ban+filas.join('');
 }
-async function cargar(){
-  var r=await api('/api/estado');
-  if(!r.ok) return;
-  var d=r.d; ESTADO=d;
-  document.getElementById('chips').innerHTML='<span class="chip">👥 '+d.usuarios+' usuarios</span><span class="chip">🤖 '+d.sesiones.length+' conexiones</span><span class="chip">💰 ¥'+Number(d.dineroTotal||0).toLocaleString("es-CO")+'</span><span class="chip">⏱️ '+dur(d.encendido)+'</span><span class="chip">📈 '+(d.comandosHoy||0)+' cmds hoy · '+(d.personasHoy||0)+' pers.</span><span class="chip">📅 '+(d.comandosSemana||0)+' esta semana</span>';
-  SES=d.sesiones;
-  // 🚗 Programas de sub-bots (carros de 3): qué sub-bot va en cuál y si le faltan los cambios nuevos
+// 📋 Lista de conexiones: Asuna arriba y los sub-bots por grupos (de a 3) que se abren al tocarlos
+function pintarSesionesGuardadas(){
+  var d=ESTADO; if(!d)return;
   var CARRO={}; (d.carros||[]).forEach(function(c){ CARRO[c.grupo]=c; });
-  pintarCarros(d.carros);
   function fila(s,i){
     var click=s.id?(' style="cursor:pointer" onclick="abrirSub('+i+')"'):'';
     var nom=esc(s.nombre)+(s.nombreWA?' <span style="color:var(--suave);font-weight:400">· '+esc(s.nombreWA)+'</span>':'');
@@ -105,12 +100,24 @@ async function cargar(){
   (d.carros||[]).forEach(function(c){ if(!porCarro[c.grupo]){ porCarro[c.grupo]=[]; orden.push(c.grupo); } });
   orden.sort(function(a,b){ return (parseInt(a.slice(1),10)||0)-(parseInt(b.slice(1),10)||0); });
   var grupos=orden.map(function(g){
-    var c=CARRO[g]||{}, n=porCarro[g].length;
-    var est=c.vivo===false?'🔴 apagado':'🟢 prendido';
-    var cab='<div class="n" style="display:flex;justify-content:space-between;gap:6px;margin-bottom:4px"><span style="white-space:nowrap">🚗 Carro '+esc(g)+(c.solo?' (solo)':'')+'</span><span class="d" style="text-align:right">'+n+' sub-bot'+(n===1?'':'s')+' · '+est+(c.pendiente?' · ⚠️ cambios pendientes':'')+'</span></div>';
-    return '<div style="border:1px solid var(--borde,#4a2030);border-radius:12px;padding:8px;margin-top:10px">'+cab+(porCarro[g].join('')||'<div class="d">Sin sub-bots.</div>')+'</div>';
+    var c=CARRO[g]||{}, filas=porCarro[g], n=filas.length, abierto=!!GRUPO_ABIERTO[g];
+    var con=SES.filter(function(s){return s.carro===g&&s.conectado;}).length;
+    var est=c.vivo===false?'🔴 apagado':(con===n?'🟢':'🟡')+' '+con+'/'+n+' conectados';
+    var cab='<div class="n" style="display:flex;justify-content:space-between;align-items:center;gap:6px;cursor:pointer" onclick="abrirGrupo(\''+g+'\')">'+
+      '<span style="white-space:nowrap">'+(abierto?'▾':'▸')+' 👥 '+nombreGrupo(g)+'</span><span class="d" style="text-align:right">'+est+(c.pendiente?' · ⚠️ cambios':'')+'</span></div>';
+    return '<div style="border:1px solid var(--borde,#4a2030);border-radius:12px;padding:10px;margin-top:10px">'+cab+(abierto?'<div style="margin-top:6px">'+(filas.join('')||'<div class="d">Sin sub-bots.</div>')+'</div>':'')+'</div>';
   }).join('');
   document.getElementById('sesiones').innerHTML=(sueltos+grupos)||'<div class="d">Sin conexiones.</div>';
+}
+async function cargar(){
+  var r=await api('/api/estado');
+  if(!r.ok) return;
+  var d=r.d; ESTADO=d;
+  document.getElementById('chips').innerHTML='<span class="chip">👥 '+d.usuarios+' usuarios</span><span class="chip">🤖 '+d.sesiones.length+' conexiones</span><span class="chip">💰 ¥'+Number(d.dineroTotal||0).toLocaleString("es-CO")+'</span><span class="chip">⏱️ '+dur(d.encendido)+'</span><span class="chip">📈 '+(d.comandosHoy||0)+' cmds hoy · '+(d.personasHoy||0)+' pers.</span><span class="chip">📅 '+(d.comandosSemana||0)+' esta semana</span>';
+  SES=d.sesiones;
+  pintarCarros(d.carros);
+  pintarSesionesGuardadas();
+
   cargarServidor();
   document.getElementById('top').innerHTML=d.top.map(function(u,i){
     return '<div class="ses"><div class="'+(i===0?'top1':'')+'">'+(i+1)+'. '+u.nombre+'</div><div class="pts">¥'+Number(u.monedas).toLocaleString('es-CO')+'</div></div>';
@@ -228,13 +235,17 @@ async function cargarServidor(){
   cont.innerHTML=html;
   pintarSalud();
 }
+// 👥 Grupos de sub-bots plegables: tocas el grupo y se ven sus sub-bots (se recuerda cuáles están abiertos)
+var GRUPO_ABIERTO={};
+function nombreGrupo(g){ var n=parseInt(String(g).slice(1),10); return 'Grupo '+(n||g); }
+function abrirGrupo(g){ GRUPO_ABIERTO[g]=!GRUPO_ABIERTO[g]; if(ESTADO) pintarSesionesGuardadas(); }
 // 🚗 Sub-bots en programas aparte: si Asuna se reinicia, ellos siguen conectados. Para darles los cambios
 // del núcleo: "Reiniciar todos" (se acomodan otra vez de a 3) o "Reiniciar" en uno (pasa a un programa solo para él).
 function pintarCarros(carros){
   var box=document.getElementById('carrosBox'); if(!box)return;
   if(!carros){ box.innerHTML=''; return; }
   var pend=carros.filter(function(c){return c.pendiente;}).length, n=carros.reduce(function(a,c){return a+c.subbots.length;},0);
-  box.innerHTML='<div class="d" style="margin:10px 0 6px">🚗 '+n+' sub-bots en '+carros.length+' programa(s) aparte'+(pend?' · <b>⚠️ '+pend+' con cambios pendientes</b>':' · ✅ todos al día')+'</div>'+
+  box.innerHTML='<div class="d" style="margin:10px 0 6px">🚗 '+n+' sub-bots en '+carros.length+' grupo(s)'+(pend?' · <b>⚠️ '+pend+' con cambios pendientes</b>':' · ✅ todos al día')+'</div>'+
     '<button class="sec" style="margin:0;font-size:13px" onclick="reiniciarTodosSub()">🔄 Reiniciar todos los sub-bots (aplica los cambios)</button><div id="mCarros" class="msg"></div>';
 }
 async function reiniciarTodosSub(){
@@ -245,10 +256,10 @@ async function reiniciarTodosSub(){
 }
 async function reiniciarSub(){
   if(!SUBACT)return;
-  if(!confirm('¿Reiniciar este sub-bot con los cambios nuevos? Pasa a un programa solo para él (los demás sub-bots no se tocan).'))return;
+  if(!confirm('¿Reiniciar este sub-bot con los cambios nuevos? Pasa a un grupo solo para él (los demás sub-bots no se tocan).'))return;
   var info=document.getElementById('subPrograma'); if(info) info.textContent='🔄 Reiniciando… (unos 20 segundos)';
   var r=await api('/api/subbotreiniciar','POST',{id:SUBACT});
-  if(info) info.textContent=r.ok?('✅ Listo: ahora corre solo en el programa '+r.d.grupo+', con los cambios nuevos.'):('❌ '+((r.d&&r.d.error)||'No se pudo'));
+  if(info) info.textContent=r.ok?('✅ Listo: ahora está solo en el '+nombreGrupo(r.d.grupo)+', con los cambios nuevos.'):('❌ '+((r.d&&r.d.error)||'No se pudo'));
   if(r.ok) setTimeout(cargar, 5000);
 }
 // 🤖 Sub-bot: grupos y apagar/encender por grupo
@@ -263,7 +274,7 @@ async function abrirSub(i){
   if(!r.ok){ document.getElementById('subGrupos').innerHTML='<div class="d" style="color:#ff9aa5">'+esc(r.d.error||'No se pudo')+'</div>'; return; }
   GRUPOSSUB=r.d.grupos||[]; pintarGruposSub(); pintarHoraSub(r.d.horario);
   var pr=document.getElementById('subPrograma'), p=r.d.programa;
-  if(pr) pr.textContent=p?('🚗 Programa '+p.grupo+(p.companeros?' (con '+p.companeros+' sub-bot'+(p.companeros>1?'s':'')+' más)':' (solo)')+(p.pendiente?' · ⚠️ le faltan los cambios nuevos':' · ✅ al día')):'';
+  if(pr) pr.textContent=p?('👥 '+nombreGrupo(p.grupo)+(p.companeros?' (con '+p.companeros+' sub-bot'+(p.companeros>1?'s':'')+' más)':' (solo)')+(p.pendiente?' · ⚠️ le faltan los cambios nuevos':' · ✅ al día')):'';
 }
 // ⏰ Apagado programado de ESTE sub-bot (se apaga y se prende solo a las horas que elijas)
 var HORASUB={activo:false,desde:'23:00',hasta:'06:00'};
