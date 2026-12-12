@@ -90,12 +90,27 @@ async function cargar(){
   // 🚗 Programas de sub-bots (carros de 3): qué sub-bot va en cuál y si le faltan los cambios nuevos
   var CARRO={}; (d.carros||[]).forEach(function(c){ CARRO[c.grupo]=c; });
   pintarCarros(d.carros);
-  document.getElementById('sesiones').innerHTML=SES.map(function(s,i){
-    var c=s.carro?CARRO[s.carro]:null, extra=s.carro?(' · 🚗 '+esc(s.carro)+(c&&c.pendiente?' · ⚠️ cambios pendientes':'')):'';
+  function fila(s,i){
     var click=s.id?(' style="cursor:pointer" onclick="abrirSub('+i+')"'):'';
     var nom=esc(s.nombre)+(s.nombreWA?' <span style="color:var(--suave);font-weight:400">· '+esc(s.nombreWA)+'</span>':'');
-    return '<div class="ses"'+click+'><div style="min-width:0"><div class="n"><span class="dot '+(s.conectado?'on':'off')+'"></span>'+nom+(s.id?' ›':'')+'</div><div class="d">'+esc(s.app)+' · '+esc(s.numero)+extra+'</div></div><div style="text-align:right"><div class="d">📤 '+s.minuto+'/min · '+s.hora+'/h'+(s.pausaSeg?' · ⏸️'+s.pausaSeg+'s':'')+'</div>'+(s.id?'<button class="mini" onclick="event.stopPropagation();desconectar('+i+')">🔌 Desconectar</button>':'')+'</div></div>';
-  }).join('')||'<div class="d">Sin conexiones.</div>';
+    return '<div class="ses"'+click+'><div style="min-width:0"><div class="n"><span class="dot '+(s.conectado?'on':'off')+'"></span>'+nom+(s.id?' ›':'')+'</div><div class="d">'+esc(s.app)+' · '+esc(s.numero)+'</div></div><div style="text-align:right"><div class="d">📤 '+s.minuto+'/min · '+s.hora+'/h'+(s.pausaSeg?' · ⏸️'+s.pausaSeg+'s':'')+'</div>'+(s.id?'<button class="mini" onclick="event.stopPropagation();desconectar('+i+')">🔌 Desconectar</button>':'')+'</div></div>';
+  }
+  // 🚗 Asuna (y los sub-bots que se están vinculando en ella) arriba; después, un grupo por cada carro con sus sub-bots
+  var sueltos='', porCarro={}, orden=[];
+  SES.forEach(function(s,i){
+    if(!s.carro){ sueltos+=fila(s,i); return; }
+    if(!porCarro[s.carro]){ porCarro[s.carro]=[]; orden.push(s.carro); }
+    porCarro[s.carro].push(fila(s,i));
+  });
+  (d.carros||[]).forEach(function(c){ if(!porCarro[c.grupo]){ porCarro[c.grupo]=[]; orden.push(c.grupo); } });
+  orden.sort(function(a,b){ return (parseInt(a.slice(1),10)||0)-(parseInt(b.slice(1),10)||0); });
+  var grupos=orden.map(function(g){
+    var c=CARRO[g]||{}, n=porCarro[g].length;
+    var est=c.vivo===false?'🔴 apagado':'🟢 prendido';
+    var cab='<div class="n" style="display:flex;justify-content:space-between;gap:6px;margin-bottom:4px"><span style="white-space:nowrap">🚗 Carro '+esc(g)+(c.solo?' (solo)':'')+'</span><span class="d" style="text-align:right">'+n+' sub-bot'+(n===1?'':'s')+' · '+est+(c.pendiente?' · ⚠️ cambios pendientes':'')+'</span></div>';
+    return '<div style="border:1px solid var(--borde,#4a2030);border-radius:12px;padding:8px;margin-top:10px">'+cab+(porCarro[g].join('')||'<div class="d">Sin sub-bots.</div>')+'</div>';
+  }).join('');
+  document.getElementById('sesiones').innerHTML=(sueltos+grupos)||'<div class="d">Sin conexiones.</div>';
   cargarServidor();
   document.getElementById('top').innerHTML=d.top.map(function(u,i){
     return '<div class="ses"><div class="'+(i===0?'top1':'')+'">'+(i+1)+'. '+u.nombre+'</div><div class="pts">¥'+Number(u.monedas).toLocaleString('es-CO')+'</div></div>';
