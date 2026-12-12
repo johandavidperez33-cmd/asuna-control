@@ -236,6 +236,16 @@
       <button class="sec" style="margin:0;font-size:13px" onclick="apagarTodosSub(false)">🔔 Encender en todos</button>
     </div>
     <button class="peligro" style="margin:0 0 12px;font-size:13px" onclick="darOwnerSub()">👑 Hacer owner a este sub-bot</button>
+    <div style="border:1px solid var(--borde,#4a2030);border-radius:12px;padding:10px;margin:0 0 12px">
+      <div class="gitem" style="margin:0"><div class="gn" style="font-size:13px">⏰ Apagado programado</div><div class="sw" id="swHoraSub" onclick="toggleHoraSub()"><b></b></div></div>
+      <div class="d" style="font-size:11px;margin:4px 0 6px">Este sub-bot se apaga y se prende solo a estas horas (hora de Colombia).</div>
+      <div class="fila">
+        <div style="flex:1"><div class="d" style="font-size:11px;margin-bottom:2px">😴 Apagar a las</div><input id="hsDesde" type="time" value="23:00"></div>
+        <div style="flex:1"><div class="d" style="font-size:11px;margin-bottom:2px">☀️ Encender a las</div><input id="hsHasta" type="time" value="06:00"></div>
+      </div>
+      <button class="sec" style="margin:8px 0 0;font-size:13px" onclick="guardarHoraSub()">💾 Guardar horario</button>
+      <div id="mHoraSub" class="msg"></div>
+    </div>
     <div id="subInfo" class="sub" style="margin:0 0 10px"></div>
     <div id="subGrupos"></div>
   </div>

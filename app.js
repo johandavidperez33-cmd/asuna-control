@@ -218,7 +218,27 @@ async function abrirSub(i){
   document.getElementById('modalSub').classList.add('on');
   var r=await api('/api/subbot?id='+encodeURIComponent(s.id));
   if(!r.ok){ document.getElementById('subGrupos').innerHTML='<div class="d" style="color:#ff9aa5">'+esc(r.d.error||'No se pudo')+'</div>'; return; }
-  GRUPOSSUB=r.d.grupos||[]; pintarGruposSub();
+  GRUPOSSUB=r.d.grupos||[]; pintarGruposSub(); pintarHoraSub(r.d.horario);
+}
+// ⏰ Apagado programado de ESTE sub-bot (se apaga y se prende solo a las horas que elijas)
+var HORASUB={activo:false,desde:'23:00',hasta:'06:00'};
+function pintarHoraSub(h){
+  HORASUB={activo:!!(h&&h.activo),desde:(h&&h.desde)||'23:00',hasta:(h&&h.hasta)||'06:00'};
+  var sw=document.getElementById('swHoraSub'); if(sw)sw.classList.toggle('on',HORASUB.activo);
+  var d=document.getElementById('hsDesde'); if(d)d.value=HORASUB.desde.length===4?'0'+HORASUB.desde:HORASUB.desde;
+  var a=document.getElementById('hsHasta'); if(a)a.value=HORASUB.hasta.length===4?'0'+HORASUB.hasta:HORASUB.hasta;
+  var m=document.getElementById('mHoraSub'); if(m){ m.textContent=''; m.className='msg'; }
+  if(h&&h.activo) vista('mHoraSub', h.apagadoAhora?'😴 Ahora está apagado por horario.':'🔔 Ahora está prendido.', true);
+}
+function toggleHoraSub(){ HORASUB.activo=!HORASUB.activo; var sw=document.getElementById('swHoraSub'); if(sw)sw.classList.toggle('on',HORASUB.activo); guardarHoraSub(); }
+async function guardarHoraSub(){
+  if(!SUBACT)return;
+  var desde=(document.getElementById('hsDesde')||{}).value||'23:00', hasta=(document.getElementById('hsHasta')||{}).value||'06:00';
+  var r=await api('/api/subbothorario','POST',{id:SUBACT,activo:HORASUB.activo,desde:desde,hasta:hasta});
+  if(r.ok){ HORASUB={activo:!!r.d.activo,desde:r.d.desde,hasta:r.d.hasta};
+    var sw=document.getElementById('swHoraSub'); if(sw)sw.classList.toggle('on',HORASUB.activo);
+    vista('mHoraSub', HORASUB.activo?('⏰ Se apaga a las '+HORASUB.desde+' y se enciende a las '+HORASUB.hasta+(r.d.apagadoAhora?' · ahora está apagado':' · ahora está prendido')):'⏰ Apagado programado desactivado', true); }
+  else vista('mHoraSub', (r.d&&r.d.error)||'No se pudo', false);
 }
 function pintarGruposSub(){
   var cont=document.getElementById('subGrupos'), info=document.getElementById('subInfo');
