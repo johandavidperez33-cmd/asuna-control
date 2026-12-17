@@ -670,6 +670,15 @@ function actualizarApp(){
 }
 function cerrarUpd(){ try{localStorage.setItem('apk_dismiss',String(APK_VERSION));}catch(e){} var b=document.getElementById('updBanner'); if(b)b.classList.add('oculto'); }
 revisarActualizacion();
+// 🔄 Versión real del APK publicado (la pone GitHub en cada armado): así el aviso sale solo, sin subir números a mano.
+(function versionPublicada(){
+  if(apkInstalado()<=0 || typeof fetch!=='function') return;
+  fetch('https://api.github.com/repos/johandavidperez33-cmd/asuna-control/releases/tags/apk',{cache:'no-store'})
+    .then(function(r){ return r.ok?r.json():null; })
+    .then(function(d){ var m=d&&String(d.body||'').match(/versionCode=(\d+)/); var v=m?Number(m[1]):0;
+      if(v>APK_VERSION){ APK_VERSION=v; revisarActualizacion(); } })
+    .catch(function(){});
+})();
 // 📱 Modo app: registra el service worker (con HTTPS). GitHub Pages es HTTPS, así que funciona.
 if('serviceWorker' in navigator && location.protocol==='https:'){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
 

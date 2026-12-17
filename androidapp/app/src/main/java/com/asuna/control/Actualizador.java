@@ -66,8 +66,9 @@ public final class Actualizador extends BroadcastReceiver {
             instalar(app, archivo);
         } catch (Exception e) {
             String mensaje = e instanceof ActualizacionInvalida
-                    ? e.getMessage() : "No se pudo preparar la actualización. Intenta de nuevo.";
-            new Handler(Looper.getMainLooper()).post(() -> terminar(app, mensaje));
+                    ? e.getMessage() : "No se pudo instalar desde la app. Abriendo la descarga normal…";
+            boolean plan2 = !(e instanceof ActualizacionInvalida);
+            new Handler(Looper.getMainLooper()).post(() -> { terminar(app, mensaje); if (plan2) abrirDescarga(app); });
         } finally {
             if (archivo != null) archivo.delete();
         }
@@ -192,7 +193,8 @@ public final class Actualizador extends BroadcastReceiver {
         } else if (codigo == PackageInstaller.STATUS_FAILURE_ABORTED) {
             terminar(context, "Se canceló la actualización.");
         } else {
-            terminar(context, "Android no pudo instalar la actualización. Intenta de nuevo.");
+            terminar(context, "Este celular no dejó instalar desde la app. Abriendo la descarga normal…");
+            abrirDescarga(context);
         }
     }
 
@@ -205,6 +207,16 @@ public final class Actualizador extends BroadcastReceiver {
             activity.startActivity(aviso);
         } catch (RuntimeException e) {
             terminar(activity, "Android no pudo abrir la confirmación de instalación.");
+        }
+    }
+
+    // Plan B (Xiaomi, Huawei, Oppo… que bloquean el instalador interno): descarga el APK con el navegador
+    // y Android lo instala encima como siempre. La app NO se borra ni pierde datos.
+    static void abrirDescarga(Context context) {
+        try {
+            context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(APK)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (RuntimeException e) {
+            avisar(context, "Descarga la app nueva desde: " + APK);
         }
     }
 

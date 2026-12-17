@@ -30,6 +30,15 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
+      - name: Número de versión automático (sube solo en cada armado)
+        run: echo "VERSION_CODE=$((GITHUB_RUN_NUMBER + 100))" >> "$GITHUB_ENV"
+
+      - name: Usar la llave guardada en los secretos (si existe, nunca se pierde)
+        env:
+          LLAVE: ${{ secrets.ASUNA_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$LLAVE" ]; then echo "$LLAVE" | base64 -d > android.keystore; echo "🔑 Llave tomada de los secretos."; fi
+
       - name: Guardar/recuperar la llave de firma (para que las actualizaciones se instalen encima)
         uses: actions/cache@v4
         with:
@@ -67,4 +76,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete apk --yes --cleanup-tag 2>/dev/null || true
-          gh release create apk AsunaControl.apk --title "Asuna Control (APK)" --notes "APK de Asuna Control. Se arma solo en cada cambio. Instálalo una vez: la app se actualiza sola."
+          gh release create apk AsunaControl.apk --title "Asuna Control (APK)" --notes "versionCode=${VERSION_CODE} · APK de Asuna Control. Se arma solo en cada cambio. Instálalo una vez: la app se actualiza sola."

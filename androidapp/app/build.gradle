@@ -10,8 +10,9 @@ android {
         applicationId 'com.asuna.control'
         minSdk 24
         targetSdk 34
-        versionCode 7
-        versionName '2.4'
+        // El número de versión lo pone GitHub en cada armado (sube solo: así la app siempre ve que hay una nueva).
+        versionCode((System.getenv('VERSION_CODE') ?: '7').toInteger())
+        versionName "2.4.${System.getenv('VERSION_CODE') ?: '7'}"
     }
 
     signingConfigs {
