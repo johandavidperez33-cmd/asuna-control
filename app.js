@@ -903,3 +903,22 @@ async function borrarVideoAyudante(i){
   var r=await api('/api/ayudante/borrar','POST',{tema:v.tema});
   if(r.ok){ vista('mAy','🗑️ Video borrado',true); cargarVideosAyudante(); } else vista('mAy',r.d.error||'No se pudo borrar',false);
 }
+
+// ⋮ Categorías: el menú de tres puntos muestra solo las tarjetas de la categoría elegida.
+var CATS={inicio:'🏠 Inicio',chats:'💬 Chats',dinero:'💰 Dinero',grupos:'🏷️ Grupos',vincular:'🔗 Vincular',ayudante:'🎓 Ayudante',ajustes:'⚙️ Ajustes',todo:'📋 Todo'};
+function menuCat(abrir){
+  var m=document.getElementById('catMenu'), b=document.getElementById('catBtn');
+  var ver=abrir===undefined?m.classList.contains('oculto'):abrir;
+  m.classList.toggle('oculto',!ver); b.setAttribute('aria-expanded',ver?'true':'false');
+}
+function verCat(c){
+  if(!CATS[c])c='inicio';
+  document.querySelectorAll('#app .card[data-cat]').forEach(function(el){ el.classList.toggle('oculto',c!=='todo'&&el.dataset.cat!==c); });
+  document.querySelectorAll('#catMenu button').forEach(function(el){ el.classList.toggle('act',el.dataset.ir===c); });
+  document.getElementById('catTitulo').textContent=CATS[c];
+  try{ localStorage.setItem('asunaCat',c); }catch(e){}
+  menuCat(false); window.scrollTo(0,0);
+}
+document.addEventListener('click',function(e){ if(!e.target.closest('.catbar'))menuCat(false); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape')menuCat(false); });
+(function(){ var c='inicio'; try{ c=localStorage.getItem('asunaCat')||'inicio'; }catch(e){} verCat(c); })();

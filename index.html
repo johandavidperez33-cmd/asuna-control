@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Audiowide&family=Monoton&family=Chakra+Petch:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Audiowide&family=Monoton&family=Chakra+Petch:wght@500;600;700&display=swap"></noscript>
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <div class="bg"></div><div class="bgfade"></div><div class="scan"></div>
@@ -36,13 +36,26 @@
   <div id="mLogin" class="msg"></div>
 </div>
 
-<div id="app" class="oculto"><button type="button" id="buscarVersion">Buscar actualización de la app</button><div id="estadoVersion" role="status"></div><div class="grid">
-  <div class="card ancho">
+<div id="app" class="oculto"><button type="button" id="buscarVersion">Buscar actualización de la app</button><div id="estadoVersion" role="status"></div>
+<div class="catbar"><span id="catTitulo">🏠 Inicio</span><button type="button" id="catBtn" aria-label="Categorías" aria-haspopup="true" aria-expanded="false" onclick="menuCat()">⋮</button>
+  <div id="catMenu" class="catmenu oculto" role="menu">
+    <button type="button" role="menuitem" data-ir="inicio" onclick="verCat('inicio')">🏠 Inicio</button>
+    <button type="button" role="menuitem" data-ir="chats" onclick="verCat('chats')">💬 Chats</button>
+    <button type="button" role="menuitem" data-ir="dinero" onclick="verCat('dinero')">💰 Dinero</button>
+    <button type="button" role="menuitem" data-ir="grupos" onclick="verCat('grupos')">🏷️ Grupos</button>
+    <button type="button" role="menuitem" data-ir="vincular" onclick="verCat('vincular')">🔗 Vincular</button>
+    <button type="button" role="menuitem" data-ir="ayudante" onclick="verCat('ayudante')">🎓 Ayudante</button>
+    <button type="button" role="menuitem" data-ir="ajustes" onclick="verCat('ajustes')">⚙️ Ajustes</button>
+    <button type="button" role="menuitem" data-ir="todo" onclick="verCat('todo')">📋 Ver todo</button>
+  </div>
+</div>
+<div class="grid">
+  <div data-cat="inicio" class="card ancho">
     <h2>❤️ Salud del bot</h2>
     <div id="salud"><div class="d" style="color:var(--suave)">Cargando…</div></div>
   </div>
 
-  <div class="card ancho">
+  <div data-cat="inicio" class="card ancho">
     <h2>📊 Estado</h2>
     <div id="chips"></div>
     <div id="sesiones" style="margin-top:10px"></div>
@@ -50,12 +63,12 @@
     <button class="sec" onclick="cargar()">🔄 Actualizar</button>
   </div>
 
-  <div class="card ancho">
+  <div data-cat="inicio" class="card ancho">
     <h2>🖥️ Servidor</h2>
     <div id="srv"><div class="d" style="color:var(--suave)">Cargando…</div></div>
   </div>
 
-  <div class="card ancho">
+  <div data-cat="chats" class="card ancho">
     <h2>💬 Mensajes</h2>
     <input id="chatBuscar" placeholder="🔍 Buscar grupo…" oninput="pintarChats()">
     <div id="chatLista"></div>
@@ -78,7 +91,7 @@
     </div>
   </div>
 
-  <div class="card">
+  <div data-cat="dinero" class="card">
     <h2>💰 Dinero</h2>
     <input id="dNum" placeholder="Número" inputmode="numeric">
     <input id="dCant" placeholder="Cantidad (-quita)" inputmode="numeric">
@@ -86,14 +99,14 @@
     <div id="mDinero" class="msg"></div>
   </div>
 
-  <div class="card">
+  <div data-cat="dinero" class="card">
     <h2>🔍 Consultar saldo</h2>
     <input id="sNum" placeholder="Número" inputmode="numeric">
     <button class="sec" onclick="verSaldo()">Ver saldo</button>
     <div id="mSaldo" class="msg"></div>
   </div>
 
-  <div class="card ancho">
+  <div data-cat="chats" class="card ancho">
     <h2>✉️ Mandar mensaje</h2>
     <input id="mNum" placeholder="Número (ej: 573001234567)" inputmode="numeric">
     <textarea id="mTxt" placeholder="Escribe el mensaje…"></textarea>
@@ -101,12 +114,12 @@
     <div id="mMsg" class="msg"></div>
   </div>
 
-  <div class="card">
+  <div data-cat="dinero" class="card">
     <h2>🏆 Top de usuarios</h2>
     <div id="top"></div>
   </div>
 
-  <div class="card">
+  <div data-cat="ajustes" class="card">
     <h2>🔑 Cambiar contraseña</h2>
     <input id="cActual" type="password" placeholder="Contraseña actual" autocomplete="off">
     <input id="cNueva" type="password" placeholder="Contraseña nueva (mín. 4)" autocomplete="off">
@@ -114,7 +127,7 @@
     <div id="mClave" class="msg"></div>
   </div>
 
-  <div class="card">
+  <div data-cat="ajustes" class="card">
     <h2>🚫 Bloquear número</h2>
     <input id="bNum" placeholder="Número" inputmode="numeric">
     <button class="peligro" onclick="bloquear('block')">🚫 Bloquear</button>
@@ -122,20 +135,20 @@
     <div id="mBloq" class="msg"></div>
   </div>
 
-  <div class="card ancho">
+  <div data-cat="grupos" class="card ancho">
     <h2>🏷️ Grupos del bot</h2>
     <button class="sec" onclick="verGrupos()">Ver grupos</button>
     <div id="grupos" aria-live="polite" style="margin-top:8px;max-height:260px;overflow-y:auto"></div>
   </div>
 
-  <div class="card ancho">
+  <div data-cat="grupos" class="card ancho">
     <h2>📢 Anuncio a todos los grupos</h2>
     <textarea id="anTxt" placeholder="Escribe el anuncio para TODOS los grupos…"></textarea>
     <button class="peligro" onclick="anuncio()">📢 Mandar a todos los grupos</button>
     <div id="mAnuncio" class="msg"></div>
   </div>
 
-  <div class="card ancho">
+  <div data-cat="grupos" class="card ancho">
     <h2>📅 Programar anuncio</h2>
     <textarea id="pTxt" placeholder="Anuncio que se mandará a la hora que elijas…"></textarea>
     <input id="pCuando" type="datetime-local">
@@ -144,7 +157,7 @@
     <div id="progLista" style="margin-top:8px"></div>
   </div>
 
-  <div class="card ancho">
+  <div data-cat="vincular" class="card ancho">
     <h2>🔑 Vincular</h2>
     <div style="border:1px solid var(--borde);border-radius:8px;padding:10px;margin-bottom:12px">
       <div class="gn" style="font-size:14px;margin-bottom:4px">🔗 Vincular a Asuna (principal)</div>
@@ -162,7 +175,7 @@
     <div id="mVinc" class="msg"></div>
   </div>
 
-  <div class="card ancho">
+  <div data-cat="ayudante" class="card ancho">
     <h2>🎓 Videos del ayudante</h2>
     <div class="d" style="margin-bottom:6px">Cuando alguien pregunta en un grupo con <b>#ayudante on</b>, el bot le explica y le manda el video del tema. Ya trae 3 videos de fábrica; puedes subir más o reemplazarlos (mismo tema).</div>
     <div id="ayLista" style="margin-bottom:10px"></div>
@@ -172,7 +185,7 @@
     <div id="mAy" class="msg"></div>
   </div>
 
-  <div class="card ancho">
+  <div data-cat="ajustes" class="card ancho">
     <h2>👑 Owners</h2>
     <div class="d" style="margin-bottom:6px">El owner tiene control total del bot. Útil para dar control a un sub-bot (o recuperar si banean el principal).</div>
     <input id="oNum" placeholder="Número (ej: 573001234567)" inputmode="numeric">
@@ -184,7 +197,7 @@
     <div id="mOwner" class="msg"></div>
   </div>
 
-  <div class="card ancho">
+  <div data-cat="ajustes" class="card ancho">
     <h2>🔴 Cambiar número principal</h2>
     <div class="d" style="margin-bottom:8px">🔒 Zona protegida con tu <b>clave maestra</b> (aparte de la del panel, solo tú la sabes).</div>
     <div id="cpLock">
@@ -203,7 +216,7 @@
     </div>
   </div>
 
-  <div class="card ancho">
+  <div data-cat="ajustes" class="card ancho">
     <h2>🌙 Apagar de noche</h2>
     <div class="d" style="margin-bottom:8px">El bot "duerme" (no responde a los usuarios) en el horario que elijas. Tú (Owner) siempre lo puedes usar. Hora de Colombia.</div>
     <div class="gitem"><div class="gn" style="font-size:13px">Activar apagado nocturno</div><div class="sw" id="swApagado" onclick="toggleApagado()"><b></b></div></div>
@@ -215,7 +228,7 @@
     <div id="mApagado" class="msg"></div>
   </div>
 
-  <div class="card ancho">
+  <div data-cat="ajustes" class="card ancho">
     <h2>⚙️ Bot</h2>
     <div class="fila">
       <button class="peligro" onclick="reiniciar()">🔁 Reiniciar bot</button>
@@ -257,6 +270,6 @@
   Nueva versión disponible. Se actualizará cuando dejes de usar la pantalla.
   <button type="button">Actualizar app ahora</button>
 </aside>
-<script src="app.js?v=33"></script>
+<script src="app.js?v=34"></script>
 </body>
 </html>
