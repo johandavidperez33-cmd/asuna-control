@@ -133,3 +133,11 @@ button:active{transform:translateY(1px)}
 .br{position:absolute;width:16px;height:16px;border:2px solid var(--rojo);pointer-events:none}
 .br.tl{top:-1px;left:-1px;border-right:0;border-bottom:0}.br.tr{top:-1px;right:-1px;border-left:0;border-bottom:0}
 .br.bl{bottom:-1px;left:-1px;border-right:0;border-top:0}.br.br2{bottom:-1px;right:-1px;border-left:0;border-top:0}
+/* ⋮ Categorías: barra con el título y el menú de tres puntos */
+.catbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 12px;padding:8px 12px;background:var(--panel2);border:1px solid var(--borde);border-radius:6px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#catTitulo{font-family:'Chakra Petch';font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--rojo);font-size:14px}
+#catBtn{width:auto;margin:0;padding:2px 14px;font-size:24px;line-height:1;background:transparent;border:1px solid var(--borde);color:#fff}
+.catmenu{position:absolute;right:8px;top:calc(100% + 6px);min-width:190px;display:flex;flex-direction:column;background:rgba(14,4,6,.97);border:1px solid var(--borde);border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.6);overflow:hidden}
+.catmenu button{width:100%;margin:0;border:0;border-radius:0;text-align:left;padding:12px 14px;background:transparent;color:#fff;font-size:15px}
+.catmenu button+button{border-top:1px solid rgba(228,19,60,.18)}
+.catmenu button.act{background:rgba(228,19,60,.22);font-weight:700}
