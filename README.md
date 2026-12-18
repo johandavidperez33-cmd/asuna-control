@@ -24,3 +24,8 @@ aquí vive solo la **pantalla** (frontend); los datos los pide por internet a la
 - `manifest.json`, `sw.js`, `icono.png` — para instalarla como app.
 
 _No guarda claves ni secretos: la contraseña se escribe al entrar y la valida el bot._
+
+## 📱 Mi Sub-Bot (app de los dueños de sub-bots)
+- `misubapp/` — APK aparte (WebView) que abre `asunabot.com/misub`: cada dueño entra con su número + su clave
+  y controla SU sub-bot (grupos, antiprivado, bienvenida/despedida, horario). La página y la API viven en el bot.
+- `.github/workflows/misub-apk.yml` — arma `MiSubBot.apk` y lo publica en Releases (`misub-apk`).

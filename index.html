@@ -149,6 +149,13 @@
   </div>
 
   <div data-cat="grupos" class="card ancho">
+    <h2>🤖 Anuncio a todos los sub-bots</h2>
+    <textarea id="anSubTxt" placeholder="Escribe el aviso: Asuna se lo manda al privado de cada sub-bot conectado…"></textarea>
+    <button class="peligro" onclick="anuncioSubs()">🤖 Mandar a todos los sub-bots</button>
+    <div id="mAnuncioSubs" class="msg"></div>
+  </div>
+
+  <div data-cat="grupos" class="card ancho">
     <h2>📅 Programar anuncio</h2>
     <textarea id="pTxt" placeholder="Anuncio que se mandará a la hora que elijas…"></textarea>
     <input id="pCuando" type="datetime-local">

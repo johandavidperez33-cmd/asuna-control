@@ -1,0 +1,76 @@
+name: Armar APK Mi Sub-Bot
+# Arma el APK "Mi Sub-Bot" (la mini app de los dueños de sub-bots: abre asunabot.com/misub a pantalla completa)
+# y lo deja en Releases → misub-apk/MiSubBot.apk. El bot reparte ese link (asunabot.com/misub/apk).
+on:
+  push:
+    branches: [main]
+    paths: ['misubapp/**', '.github/workflows/misub-apk.yml']
+  pull_request:
+    paths: ['misubapp/**', '.github/workflows/misub-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: armar-apk-misub
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+
+      - name: Guardar/recuperar la llave de firma (para que las actualizaciones se instalen encima)
+        uses: actions/cache@v4
+        with:
+          path: misub.keystore
+          key: misub-keystore-v1
+
+      - name: Crear la llave solo si todavía no existe
+        run: |
+          if [ ! -f misub.keystore ]; then
+            keytool -genkeypair -v -keystore misub.keystore -alias android -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass asuna-misub -keypass asuna-misub -dname "CN=Mi Sub-Bot, O=Asuna Bot, C=CO"
+          fi
+
+      - name: Armar el APK
+        working-directory: misubapp
+        env:
+          KEYSTORE_FILE: ${{ github.workspace }}/misub.keystore
+          KEYSTORE_PASS: asuna-misub
+          KEY_PASS: asuna-misub
+        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+
+      - name: Buscar el APK armado
+        run: |
+          FILE=$(find misubapp/app/build/outputs/apk/release -name "*.apk" 2>/dev/null | head -1)
+          if [ -z "$FILE" ]; then echo "No se armó el APK"; exit 1; fi
+          cp "$FILE" MiSubBot.apk
+
+      - name: Guardar el APK de prueba (en un pull request no se publica)
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiSubBot-prueba
+          path: MiSubBot.apk
+
+      - name: Publicar el APK en Releases
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete misub-apk --yes --cleanup-tag 2>/dev/null || true
+          gh release create misub-apk MiSubBot.apk --title "Mi Sub-Bot (APK)" --notes "App para los dueños de sub-bots de Asuna. Se arma sola en cada cambio de misubapp/."

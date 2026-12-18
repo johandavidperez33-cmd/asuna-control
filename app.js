@@ -17,7 +17,7 @@ async function api(ruta,metodo,cuerpo){
   }
   var t0=Date.now();
   try{
-    var r = await fetch(API+ruta,{method:metodo||'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+T},body:cuerpo?JSON.stringify(cuerpo):undefined,signal:AbortSignal.timeout(ruta==='/api/ayudante/video'?180000:ruta==='/api/responderaudio'?30000:ruta==='/api/cambiarprincipal'?70000:15000)});
+    var r = await fetch(API+ruta,{method:metodo||'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+T},body:cuerpo?JSON.stringify(cuerpo):undefined,signal:AbortSignal.timeout(ruta==='/api/ayudante/video'?180000:ruta==='/api/responderaudio'?30000:ruta==='/api/cambiarprincipal'?70000:ruta==='/api/anunciosubs'?120000:15000)});
     LATENCIA=Date.now()-t0;
     var d = {}; try{ d = await r.json(); }catch(e){}
     if (requiereSesion && ciclo !== cicloAcceso) return {ok:false,status:0,d:{}};
@@ -462,6 +462,15 @@ async function anuncio(){
   var r=await api('/api/anuncio','POST',{texto:t});
   if(r.ok){ vista('mAnuncio','✅ Enviado a '+r.d.enviados+' de '+r.d.total+' grupos',true); document.getElementById('anTxt').value=''; }
   else vista('mAnuncio', r.d.error||'No se pudo', false);
+}
+// 🤖 Anuncio al privado de todos los sub-bots conectados (lo manda Asuna)
+async function anuncioSubs(){
+  var t=document.getElementById('anSubTxt').value; if(!t.trim())return;
+  if(!confirm('¿Mandar este aviso al privado de TODOS los sub-bots conectados? Esto no se puede deshacer.'))return;
+  vista('mAnuncioSubs','⏳ Enviando a los sub-bots…',true);
+  var r=await api('/api/anunciosubs','POST',{texto:t});
+  if(r.ok){ vista('mAnuncioSubs','✅ Enviado a '+r.d.enviados+' de '+r.d.total+' sub-bots',true); document.getElementById('anSubTxt').value=''; }
+  else vista('mAnuncioSubs', r.d.error||'No se pudo', false);
 }
 // 💬 Chats en vivo
 var chatActual=null, chatNombre='', timer=null;
