@@ -213,9 +213,95 @@ async function verGrupos(){
       info.textContent = estado.ok ? 'Sub-bots activos' : 'Estado desconocido';
       fila.appendChild(info);
     }
+    // 👋 Bienvenida y despedida de ESTE grupo (texto, prender/apagar e imagen propia): se carga al abrirlo
+    var zonaSaludo = document.createElement('div');
+    fila.appendChild(zonaSaludo);
+    fila.addEventListener('toggle', function(){ if (fila.open && !zonaSaludo.dataset.listo) editorSaludo(zonaSaludo, g.jid); });
     cont.appendChild(fila);
   });
   if (!visibles && grupos.size && estado.ok) cont.textContent = 'No hay grupos con nombre disponible.';
+}
+// 👋 Editor de bienvenida/despedida por grupo (con imagen personalizada)
+function achicarFoto(archivo){
+  return new Promise(function(ok, mal){
+    var lector = new FileReader();
+    lector.onerror = function(){ mal(new Error('No se pudo leer la imagen.')); };
+    lector.onload = function(){
+      var img = new Image();
+      img.onerror = function(){ mal(new Error('Esa imagen no sirve. Usa una foto JPG o PNG.')); };
+      img.onload = function(){
+        var lado = Math.min(1, 900 / Math.max(img.width, img.height));
+        var c = document.createElement('canvas');
+        c.width = Math.round(img.width * lado); c.height = Math.round(img.height * lado);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        ok(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.src = lector.result;
+    };
+    lector.readAsDataURL(archivo);
+  });
+}
+async function editorSaludo(zona, jid){
+  zona.dataset.listo = '1';
+  zona.textContent = 'Cargando bienvenida…';
+  var r = await api('/api/saludo', 'POST', {jid:jid});
+  if (!r.ok) { zona.dataset.listo = ''; zona.textContent = r.d.error || 'No se pudo cargar la bienvenida.'; return; }
+  zona.textContent = '';
+  [['bienvenida','👋 Bienvenida','👋 ¡Bienvenido/a @user a @group! 🎉'],['despedida','😢 Despedida','😢 @user ha abandonado el grupo. ¡Hasta pronto! 👋']].forEach(function(t){
+    var tipo = t[0], d = r.d[tipo];
+    var caja = document.createElement('div');
+    caja.style.cssText = 'margin-top:10px;padding:10px;border:1px solid currentColor;border-radius:10px';
+    var tit = document.createElement('label');
+    tit.style.cssText = 'display:flex;align-items:center;gap:8px;font-weight:bold';
+    var sw = document.createElement('input'); sw.type = 'checkbox'; sw.checked = d.activa; sw.style.cssText = 'width:22px;height:22px;flex:none;margin:0';
+    var nom = document.createElement('span'); nom.textContent = t[1] + ' prendida'; nom.style.flex = '1';
+    tit.appendChild(sw); tit.appendChild(nom);
+    var txt = document.createElement('textarea');
+    txt.rows = 3; txt.maxLength = 700; txt.value = d.texto; txt.placeholder = t[2];
+    txt.style.cssText = 'width:100%;box-sizing:border-box;margin-top:8px';
+    var ayuda = document.createElement('small');
+    ayuda.textContent = '@user = la persona · @group = el grupo · vacío = texto normal';
+    var foto = document.createElement('img');
+    foto.style.cssText = 'display:none;max-width:100%;max-height:180px;margin-top:8px;border-radius:8px';
+    var botones = document.createElement('div');
+    botones.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px';
+    var archivo = document.createElement('input'); archivo.type = 'file'; archivo.accept = 'image/*'; archivo.style.display = 'none';
+    var bElegir = document.createElement('button'); bElegir.textContent = '🖼️ Poner imagen';
+    var bQuitar = document.createElement('button'); bQuitar.textContent = '🗑️ Quitar imagen';
+    var bGuardar = document.createElement('button'); bGuardar.textContent = '💾 Guardar';
+    function verFoto(src){ foto.src = src || ''; foto.style.display = src ? 'block' : 'none'; bQuitar.style.display = src ? '' : 'none'; bElegir.textContent = src ? '🖼️ Cambiar imagen' : '🖼️ Poner imagen'; }
+    verFoto('');
+    if (d.foto) api('/api/saludo/foto', 'POST', {jid:jid, tipo:tipo, ver:true}).then(function(f){ if (f.ok) verFoto(f.d.imagen); });
+    bElegir.onclick = function(){ archivo.click(); };
+    archivo.onchange = async function(){
+      var a = archivo.files && archivo.files[0]; archivo.value = '';
+      if (!a) return;
+      bElegir.disabled = true;
+      try {
+        var dataUrl = await achicarFoto(a);
+        var f = await api('/api/saludo/foto', 'POST', {jid:jid, tipo:tipo, imagen:dataUrl});
+        if (!f.ok) throw new Error(f.d.error || 'No se pudo guardar la imagen.');
+        verFoto(f.d.imagen);
+      } catch (e) { alert(e.message); }
+      bElegir.disabled = false;
+    };
+    bQuitar.onclick = async function(){
+      if (!confirm('¿Quitar la imagen de la ' + tipo + '?')) return;
+      var f = await api('/api/saludo/foto', 'POST', {jid:jid, tipo:tipo, imagen:''});
+      if (!f.ok) { alert(f.d.error || 'No se pudo quitar.'); return; }
+      verFoto('');
+    };
+    bGuardar.onclick = async function(){
+      bGuardar.disabled = true;
+      var g2 = await api('/api/saludo', 'POST', {jid:jid, tipo:tipo, activa:sw.checked, texto:txt.value});
+      bGuardar.disabled = false;
+      if (!g2.ok) { alert(g2.d.error || 'No se pudo guardar.'); return; }
+      bGuardar.textContent = '✅ Guardado'; setTimeout(function(){ bGuardar.textContent = '💾 Guardar'; }, 1500);
+    };
+    [bElegir, bQuitar, bGuardar].forEach(function(x){ x.style.cssText += ';flex:1 1 45%;width:auto;margin:0'; botones.appendChild(x); });
+    caja.appendChild(tit); caja.appendChild(txt); caja.appendChild(ayuda); caja.appendChild(foto); caja.appendChild(botones); caja.appendChild(archivo);
+    zona.appendChild(caja);
+  });
 }
 // 🖥️ Info del servidor
 function gb(n){ return (n/1073741824).toFixed(1); }
