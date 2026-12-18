@@ -320,6 +320,14 @@ async function toggleSub(i){
   else alert(r.d.error||'No se pudo');
 }
 function cerrarSub(){ document.getElementById('modalSub').classList.remove('on'); SUBACT=null; }
+// 🚫 Vetar el número de este sub-bot: ya no podrá pedir código (ni con #code ni en la página). No lo desconecta.
+async function vetarSub(){
+  if(!SUBNUM){ alert('Este sub-bot no tiene número visible.'); return; }
+  if(!confirm('¿Vetar a +'+SUBNUM+'? Ya no podrá pedir código de sub-bot. (Si quieres sacarlo ya, usa también Desconectar.)')) return;
+  var motivo=prompt('Motivo (opcional):','Usa otro bot')||'';
+  var r=await api('/api/subbotvetar','POST',{numero:SUBNUM,vetar:true,motivo:motivo});
+  alert(r.ok?'🚫 +'+r.d.numero+' quedó vetado.':(r.d.error||'No se pudo vetar.'));
+}
 function darOwnerSub(){ if(!SUBNUM){ alert('Este sub-bot no tiene número visible.'); return; } ownerAccion(SUBNUM, true); cerrarSub(); }
 // 👑 Owners
 async function darOwner(){ ownerAccion((document.getElementById('oNum')||{}).value||'', true); }
