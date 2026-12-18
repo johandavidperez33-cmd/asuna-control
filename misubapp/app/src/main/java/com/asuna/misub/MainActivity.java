@@ -6,6 +6,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.provider.Settings;
 import android.webkit.DownloadListener;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.widget.Toast;
 import android.os.Build;
 import android.os.Bundle;
@@ -30,6 +32,9 @@ public class MainActivity extends Activity {
     private static final String SITE = ORIGEN + "/misub";
     private static final String APK_CORTO = SITE + "/apk";
     private static final int PERMISO_INSTALAR = 2;
+    private static final int ELEGIR_FOTO = 3;
+    // 🖼️ La página pidió una foto (bienvenida/despedida): aquí se espera lo que elija la persona
+    private ValueCallback<Uri[]> fotoPendiente;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -51,6 +56,23 @@ public class MainActivity extends Activity {
                 if (req.isForMainFrame() && esApk(u)) { Actualizador.iniciar(MainActivity.this); return true; }
                 if (u.startsWith(SITE)) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, req.getUrl())); } catch (Exception e) { }
+                return true;
+            }
+        });
+
+        // 🖼️ Elegir una imagen (bienvenida/despedida personalizada): abre la galería del celular
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fotoPendiente != null) fotoPendiente.onReceiveValue(null);
+                fotoPendiente = callback;
+                try {
+                    startActivityForResult(params.createIntent(), ELEGIR_FOTO);
+                } catch (Exception e) {
+                    fotoPendiente = null;
+                    Toast.makeText(MainActivity.this, "No pude abrir la galería.", Toast.LENGTH_LONG).show();
+                    return false;
+                }
                 return true;
             }
         });
@@ -117,6 +139,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int solicitud, int resultado, Intent datos) {
         super.onActivityResult(solicitud, resultado, datos);
+        if (solicitud == ELEGIR_FOTO) {
+            if (fotoPendiente != null) fotoPendiente.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultado, datos));
+            fotoPendiente = null;
+            return;
+        }
         if (solicitud == PERMISO_INSTALAR && Build.VERSION.SDK_INT >= 26
                 && getPackageManager().canRequestPackageInstalls()) {
             Actualizador.iniciar(this);
