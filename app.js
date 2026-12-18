@@ -88,7 +88,7 @@ function pintarSesionesGuardadas(){
   function fila(s,i){
     var click=s.id?(' style="cursor:pointer" onclick="abrirSub('+i+')"'):'';
     var nom=esc(s.nombre)+(s.nombreWA?' <span style="color:var(--suave);font-weight:400">· '+esc(s.nombreWA)+'</span>':'');
-    return '<div class="ses"'+click+'><div style="min-width:0"><div class="n"><span class="dot '+(s.conectado?'on':'off')+'"></span>'+nom+(s.id?' ›':'')+'</div><div class="d">'+esc(s.app)+' · '+esc(s.numero)+'</div></div><div style="text-align:right"><div class="d">📤 '+s.minuto+'/min · '+s.hora+'/h'+(s.pausaSeg?' · ⏸️'+s.pausaSeg+'s':'')+'</div>'+(s.id?'<button class="mini" onclick="event.stopPropagation();desconectar('+i+')">🔌 Desconectar</button>':'')+'</div></div>';
+    return '<div class="ses"'+click+'><div style="min-width:0"><div class="n"><span class="dot '+(s.conectado?'on':'off')+'"></span>'+nom+(s.id?' ›':'')+'</div><div class="d">'+esc(s.app)+' · '+esc(s.numeroVer||s.numero)+'</div></div><div style="text-align:right"><div class="d">📤 '+s.minuto+'/min · '+s.hora+'/h'+(s.pausaSeg?' · ⏸️'+s.pausaSeg+'s':'')+'</div>'+(s.id?'<button class="mini" onclick="event.stopPropagation();desconectar('+i+')">🔌 Desconectar</button>':'')+'</div></div>';
   }
   // 🚗 Asuna (y los sub-bots que se están vinculando en ella) arriba; después, un grupo por cada carro con sus sub-bots
   var sueltos='', porCarro={}, orden=[];
